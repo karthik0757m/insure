@@ -1,0 +1,54 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--line:rgba(17,19,21,.12);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #hk-bg { position:absolute; inset:0; background:var(--ink); }
+    #hk-legal { position:absolute; left:120px; top:110px; width:1680px; font:400 30px/1.55 "Saffron Mono",monospace; color:rgba(247,245,240,.13); text-align:justify; }
+    #hk-stack { position:absolute; left:160px; top:250px; color:var(--alabaster); }
+    #hk-stack p { font:700 150px/1 "Saffron Sans",sans-serif; letter-spacing:-0.05em; }
+    #hk-stack .sm { font:500 64px/1.1 "Saffron Sans",sans-serif; letter-spacing:-0.02em; color:rgba(247,245,240,.75); margin:22px 0 18px; }
+    #hk-legalword { position:relative; display:inline-block; }
+    #hk-strike { position:absolute; left:-12px; right:-12px; top:54%; height:16px; background:var(--saffron); border-radius:8px; }
+
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+
+    <div id="hk-bg"></div>
+    <p id="hk-legal" data-layout-ignore>Notwithstanding anything contained herein, the Company shall not be liable to pay any benefit under this Policy where the Life Assured, within the waiting period stipulated in Schedule II, has suffered from any pre-existing condition as defined in Clause 4.2(b)(iii), subject to the exclusions enumerated in Annexure C and the provisions of Section 45 of the Insurance Act, 1938, as amended from time to time. Notwithstanding anything contained herein, the Company shall not be liable to pay any benefit under this Policy where the Life Assured, within the waiting period stipulated in Schedule II, has suffered from any pre-existing condition as defined in Clause 4.2(b)(iii), subject to the exclusions enumerated in Annexure C and the provisions of Section 45 of the Insurance Act, 1938, as amended from time to time. Notwithstanding anything contained herein, the Company shall not be liable to pay any benefit under this Policy where the Life Assured, within the waiting period stipulated in Schedule II, has suffered from any pre-existing condition as defined in Clause 4.2(b)(iii), subject to the exclusions enumerated in Annexure C and the provisions of Section 45 of the Insurance Act, 1938, as amended from time to time. Notwithstanding anything contained herein, the Company shall not be liable to pay any benefit under this Policy where the Life Assured, within the waiting period stipulated in Schedule II, has suffered from any pre-existing condition as defined in Clause 4.2(b)(iii), subject to the exclusions enumerated in Annexure C and the provisions of Section 45 of the Insurance Act, 1938, as amended from time to time. Notwithstanding anything contained herein, the Company shall not be liable to pay any benefit under this Policy where the Life Assured, within the waiting period stipulated in Schedule II, has suffered from any pre-existing condition as defined in Clause 4.2(b)(iii), subject to the exclusions enumerated in Annexure C and the provisions of Section 45 of the Insurance Act, 1938, as amended from time to time. Notwithstanding anything contained herein, the Company shall not be liable to pay any benefit under this Policy where the Life Assured, within the waiting period stipulated in Schedule II, has suffered from any pre-existing condition as defined in Clause 4.2(b)(iii), subject to the exclusions enumerated in Annexure C and the provisions of Section 45 of the Insurance Act, 1938, as amended from time to time. </p>
+    <div id="hk-stack">
+      <p id="hk-w1">Insurance</p>
+      <p class="sm" id="hk-w2">shouldn't read like</p>
+      <p id="hk-w3"><span id="hk-legalword">a legal contract.<i id="hk-strike"></i></span></p>
+    </div>
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    
+    tl.fromTo("#hk-legal", { y: 0 }, { y: -120, duration: 3.2, ease: "none" }, 0);
+    tl.fromTo("#hk-w1", { opacity: 0.4, x: -40, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 0);
+    tl.fromTo("#hk-w2", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, 0.62);
+    tl.fromTo("#hk-w3", { opacity: 0, x: 60, filter: "blur(12px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 1.0);
+    tl.fromTo("#hk-strike", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.32, ease: "power3.inOut" }, 1.85);
+    tl.to("#hk-legalword", { color: "rgba(247,245,240,0.35)", duration: 0.2 }, 1.95);
+    // out: whole block whips left
+    tl.to(["#hk-stack", "#hk-legal"], { x: -260, opacity: 0, filter: "blur(14px)", duration: 0.3, ease: "power3.in" }, 2.85);
+
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

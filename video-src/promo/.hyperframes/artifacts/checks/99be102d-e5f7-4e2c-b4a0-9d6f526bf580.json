@@ -1,0 +1,222 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "filesScanned": 5
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 15,
+    "samples": [
+      0.833,
+      2.5,
+      4.167,
+      5.833,
+      7.5,
+      9.167,
+      10.833,
+      12.5,
+      14.167,
+      14.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "error",
+        "message": "Contrast is 2.5:1; WCAG AA requires 3:1.",
+        "text": "Live",
+        "fg": "rgb(16,185,129)",
+        "bg": "rgb(255,253,249)",
+        "ratio": 2.5,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(15,168,117)",
+        "large": true,
+        "selector": "#qt-live",
+        "dataAttributes": {},
+        "sourceFile": "compositions/quote.html",
+        "bbox": {
+          "x": 910.796875,
+          "y": 223,
+          "width": 67.203125,
+          "height": 37
+        },
+        "time": 7.5,
+        "times": [
+          7.5,
+          10.833
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      0.833,
+      4.167,
+      7.5,
+      10.833,
+      14.167
+    ],
+    "checked": 41,
+    "passed": 39
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Get my instant quote\" (4 words) is on screen 1.96 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Get my instant quote",
+        "selector": "#en-btn",
+        "dataAttributes": {},
+        "sourceFile": "compositions/end.html",
+        "bbox": {
+          "x": 779.36,
+          "y": 711.9,
+          "width": 361.2700000000001,
+          "height": 47.57000000000005
+        },
+        "time": 13.039,
+        "words": 4,
+        "seconds": 1.965,
+        "floorSeconds": 2,
+        "measured": [
+          {
+            "time": 12.75,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 12.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13,
+            "opacity": 0.42,
+            "heightPx": 45
+          },
+          {
+            "time": 13.125,
+            "opacity": 0.91,
+            "heightPx": 48
+          },
+          {
+            "time": 13.25,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 13.375,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 13.5,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 14.5,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 14.625,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 14.75,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 14.875,
+            "opacity": 1,
+            "heightPx": 48
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 120
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

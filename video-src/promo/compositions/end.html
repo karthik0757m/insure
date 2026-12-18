@@ -1,0 +1,53 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--line:rgba(17,19,21,.12);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #en-under { position:absolute; inset:0; background:var(--alabaster); }
+    #en-bg { position:absolute; inset:0; background:var(--ink); }
+    #en-stage { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--alabaster); }
+    #en-lock { display:flex; align-items:center; gap:40px; }
+    #en-coin { width:150px; height:150px; }
+    #en-word b { display:block; font:700 170px/0.9 "Saffron Sans",sans-serif; letter-spacing:-0.05em; text-align:left; }
+    #en-word span { display:block; font:300 46px/1 "Saffron Sans",sans-serif; letter-spacing:.2em; color:rgba(247,245,240,.7); text-align:left; margin-top:14px; padding-left:8px; }
+    #en-line { font:500 52px/1.2 "Saffron Sans",sans-serif; letter-spacing:-0.02em; margin-top:72px; }
+    #en-line em { font-style:normal; color:var(--saffron); }
+    #en-btn { display:flex; align-items:center; gap:16px; margin-top:44px; padding:24px 42px; border-radius:999px; background:var(--saffron-deep); color:#fff; font:600 34px/1 "Saffron Sans",sans-serif; }
+
+  </style>
+  <div id="root" data-composition-id="end" data-width="1920" data-height="1080">
+
+    <div id="en-under"></div>
+    <div id="en-bg"></div>
+    <div id="en-stage">
+      <div id="en-lock"><img id="en-coin" src="assets/coin-front.svg" alt=""><div id="en-word"><b>insure</b><span>by saffron</span></div></div>
+      <p id="en-line">Insurance that reads like <em>your life.</em></p>
+      <div id="en-btn">Get my instant quote</div>
+    </div>
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#en-bg", { clipPath: "circle(60px at 960px 540px)" }, { clipPath: "circle(1200px at 960px 540px)", duration: 0.5, ease: "power2.inOut" }, 0);
+    tl.fromTo("#en-coin", { scale: 0.3, opacity: 0, rotation: -60 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.6, ease: "back.out(1.4)" }, 0.12);
+    tl.fromTo("#en-word", { opacity: 0, x: -30, filter: "blur(8px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0.2);
+    tl.fromTo("#en-line", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 0.7);
+    tl.fromTo("#en-btn", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)" }, 0.8);
+
+    window.__timelines["end"] = tl;
+  </script>
+</template>

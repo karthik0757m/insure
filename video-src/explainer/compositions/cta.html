@@ -1,0 +1,65 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--emerald-deep:#047857;--line:rgba(17,19,21,.12);}
+.mono{font-family:"Saffron Mono","Saffron Sans",monospace;font-variant-numeric:tabular-nums;}
+.meta{position:absolute;top:64px;font:500 28px/1 "Saffron Mono","Saffron Sans",monospace;letter-spacing:.02em;color:var(--ink-mute);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #cta-bg { position:absolute; inset:0; background:var(--alabaster); }
+    #cta-stage { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+    #cta-coinbox { position:relative; width:128px; height:128px; }
+    #cta-coin { position:absolute; inset:0; width:100%; height:100%; }
+    #cta-ring { position:absolute; inset:0; border-radius:50%; border:5px solid var(--saffron); opacity:0; }
+    #cta-head { font:600 104px/1.02 "Saffron Sans",sans-serif; letter-spacing:-0.04em; margin-top:56px; width:1500px; }
+    #cta-head em { font-style:normal; color:var(--saffron-deep); }
+    #cta-row { display:flex; align-items:center; gap:44px; margin-top:64px; }
+    #cta-mark { display:flex; align-items:baseline; gap:18px; }
+    #cta-mark b { font:700 64px/1 "Saffron Sans",sans-serif; letter-spacing:-0.045em; }
+    #cta-mark span { font:300 30px/1 "Saffron Sans",sans-serif; letter-spacing:.2em; color:var(--ink-soft); }
+    #cta-sep { width:2px; height:60px; background:var(--line); }
+    #cta-btn { display:flex; align-items:center; gap:16px; padding:24px 40px; border-radius:999px; background:var(--saffron-deep); color:#fff; font:600 32px/1 "Saffron Sans",sans-serif; }
+    #cta-btn svg { width:26px; height:26px; }
+    #cta-head .w { display:inline-block; }
+
+  </style>
+  <div id="root" data-composition-id="cta" data-width="1920" data-height="1080">
+
+    <div id="cta-bg"></div>
+    <div id="cta-stage">
+      <div id="cta-coinbox"><div id="cta-ring"></div><img id="cta-coin" src="assets/coin-back.svg" alt=""></div>
+      <h2 id="cta-head"><span class="w">Plan</span> <span class="w">your</span> <span class="w">story</span> <span class="w">in</span> <em><span class="w">30</span> <span class="w">seconds</span></em></h2>
+      <div id="cta-row">
+        <div id="cta-mark"><b>insure</b><span>by saffron</span></div>
+        <div id="cta-sep"></div>
+        <div id="cta-btn">Get my number <svg viewBox="0 0 24 24"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div>
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#cta-bg", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.inOut" }, 0);
+    tl.fromTo("#cta-coin", { scale: 0.3, opacity: 0, rotation: -40 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.7, ease: "back.out(1.4)" }, 0.2);
+    tl.fromTo("#cta-ring", { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 2.4, duration: 0.7, ease: "power2.out" }, 0.62);
+    tl.fromTo("#cta-head .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067 }, 0.45);
+    tl.fromTo("#cta-mark", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 1.0);
+    tl.fromTo("#cta-sep", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "expo.out" }, 1.08);
+    tl.fromTo("#cta-btn", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.4)" }, 1.15);
+
+    window.__timelines["cta"] = tl;
+  </script>
+</template>

@@ -1,0 +1,93 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--line:rgba(17,19,21,.12);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #qt-bg { position:absolute; inset:0; background:var(--alabaster); }
+    #qt-card { position:absolute; left:160px; top:170px; width:880px; height:740px; padding:56px 60px; background:var(--paper); border:2px solid var(--line); border-radius:36px; box-shadow:0 40px 80px -40px rgba(17,19,21,.25); }
+    #qt-meta { display:flex; justify-content:space-between; font:500 28px/1 "Saffron Mono",monospace; color:var(--ink-mute); }
+    #qt-live { display:flex; align-items:center; gap:12px; color:#047857; }
+    #qt-live i { width:14px; height:14px; border-radius:50%; background:var(--emerald); }
+    #qt-who { font:600 52px/1.1 "Saffron Sans",sans-serif; letter-spacing:-0.025em; margin-top:44px; }
+    #qt-cover { font:400 32px/1.3 "Saffron Sans",sans-serif; color:var(--ink-soft); margin-top:10px; }
+    #qt-pricelab { font:500 28px/1 "Saffron Mono",monospace; color:var(--ink-mute); margin-top:58px; }
+    #qt-price { display:flex; align-items:baseline; gap:14px; margin-top:16px; }
+    #qt-num { font:600 150px/1 "Saffron Mono","Saffron Sans",monospace; font-variant-numeric:tabular-nums; letter-spacing:-0.05em; }
+    #qt-per { font:500 40px/1 "Saffron Sans",sans-serif; color:var(--ink-mute); }
+    #qt-pills { display:flex; gap:14px; margin-top:58px; }
+    .qt-pill { display:flex; align-items:center; gap:12px; padding:18px 24px; white-space:nowrap; border-radius:999px; border:2px solid rgba(17,19,21,.2); font:600 30px/1 "Saffron Sans",sans-serif; background:var(--paper); }
+    .qt-pill .tg { position:relative; width:52px; height:30px; border-radius:15px; background:rgba(17,19,21,.18); }
+    .qt-pill .tg b { position:absolute; top:4px; left:4px; width:22px; height:22px; border-radius:50%; background:#fff; }
+    #qt-side { position:absolute; left:1140px; top:190px; width:640px; }
+    #qt-side p { font:700 124px/1 "Saffron Sans",sans-serif; letter-spacing:-0.05em; }
+    #qt-side .o { color:var(--saffron-deep); }
+    #qt-side .sub { font:400 34px/1.4 "Saffron Sans",sans-serif; letter-spacing:0; color:var(--ink-soft); margin-top:40px; }
+
+  </style>
+  <div id="root" data-composition-id="quote" data-width="1920" data-height="1080">
+
+    <div id="qt-bg"></div>
+    <div id="qt-card">
+      <div id="qt-meta"><span>Illustrative quote</span><span id="qt-live"><i></i>Live</span></div>
+      <p id="qt-who">Arjun, 32 · Hyderabad</p>
+      <p id="qt-cover">₹1 Cr cover till 65 · Premium back plan</p>
+      <p id="qt-pricelab">YOUR PREMIUM</p>
+      <div id="qt-price"><span id="qt-num">₹1,240</span><span id="qt-per">/ month</span></div>
+      <div id="qt-pills">
+        <div class="qt-pill" id="qt-p1"><span class="tg" id="qt-t1"><b id="qt-k1"></b></span>Critical Illness</div>
+        <div class="qt-pill" id="qt-p2"><span class="tg" id="qt-t2"><b id="qt-k2"></b></span>Accidental Shield</div>
+      </div>
+    </div>
+    <div id="qt-side">
+      <p class="w" id="qt-s1">Instant</p>
+      <p class="w o" id="qt-s2">₹ quotes.</p>
+      <p class="w" id="qt-s3">Plain words.</p>
+      <p class="sub" id="qt-s4">Add a rider, watch the price move. No fine print to decode.</p>
+    </div>
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // the card arrives large and settles (zoom-through landing from the previous scene)
+    tl.fromTo("#qt-card", { scale: 1.25, opacity: 0, filter: "blur(10px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" }, 0);
+    tl.fromTo(["#qt-who", "#qt-cover", "#qt-pricelab", "#qt-price"], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.06 }, 0.2);
+    tl.fromTo(".qt-pill", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out", stagger: 0.08 }, 0.5);
+    tl.fromTo("#qt-s1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16 }, 0.45);
+    tl.fromTo("#qt-s2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16 }, 0.75);
+    // premium readout, rupees with Indian grouping
+    const numEl = document.querySelector("#qt-num");
+    const fmt = (v) => "₹" + Math.round(v).toLocaleString("en-IN");
+    const p = { v: 1240 };
+    const set = () => { numEl.textContent = fmt(p.v); };
+    // rider 1 switches on
+    const R1 = 1.6, R2 = 3.1;
+    [[1, R1], [2, R2]].forEach(([i, t]) => {
+      tl.to("#qt-t" + i, { backgroundColor: "#10B981", duration: 0.15 }, t);
+      tl.fromTo("#qt-k" + i, { x: 0 }, { x: 22, duration: 0.2, ease: "power3.out" }, t);
+      tl.to("#qt-p" + i, { borderColor: "#10B981", color: "#047857", duration: 0.15 }, t);
+      tl.fromTo("#qt-p" + i, { scale: 1 }, { scale: 1.05, duration: 0.1, ease: "power2.out", yoyo: true, repeat: 1 }, t);
+    });
+    tl.fromTo(p, { v: 1240 }, { v: 1486, duration: 0.6, ease: "power3.out", onUpdate: set }, R1 + 0.05);
+    tl.to(p, { v: 1571, duration: 0.6, ease: "power3.out", onUpdate: set }, R2 + 0.05);
+    tl.fromTo("#qt-s3", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16 }, 2.2);
+    tl.fromTo("#qt-s4", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 2.6);
+    // out
+    tl.to(["#qt-card", "#qt-side"], { y: -60, opacity: 0, filter: "blur(10px)", duration: 0.28, ease: "power3.in", stagger: 0.04 }, 5.45);
+
+    window.__timelines["quote"] = tl;
+  </script>
+</template>

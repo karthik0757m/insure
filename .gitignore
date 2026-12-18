@@ -1,0 +1,24 @@
+# dependencies and caches
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# local tooling output
+.playwright-mcp/
+
+# runtime state (bookings, translation cache) is created by the server
+state/
+
+# secrets
+.env
+.env.*
+*.pem
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

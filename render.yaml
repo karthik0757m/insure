@@ -1,0 +1,16 @@
+# Render blueprint: one web service runs the engine API and serves the site.
+services:
+  - type: web
+    name: insure-by-saffron
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # Optional: set in the Render dashboard to turn on the Claude assistant and machine translation.
+      # Without it the assistant answers offline from the engine and the glossary.
+      - key: ANTHROPIC_API_KEY
+        sync: false

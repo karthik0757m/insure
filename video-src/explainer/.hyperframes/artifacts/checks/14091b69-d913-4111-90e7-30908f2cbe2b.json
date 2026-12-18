@@ -1,0 +1,798 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#intro-coin\" for scale between 1.50s and 1.59s.",
+        "selector": "#intro-coin",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Zenith 2K26\\saffron_insure\\video-src\\explainer\\compositions\\intro.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "A GSAP set on \"#intro-ring\" for opacity, scale fires at 1.50s while a tween on it is still running (1.12s to 1.82s).",
+        "selector": "#intro-ring",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Zenith 2K26\\saffron_insure\\video-src\\explainer\\compositions\\intro.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Let the tween finish before the set fires: move the set to 1.82s or later, or shorten the tween. Played in order the set wins; seeked (scrub, export) the tween can win, so an old state stays visible."
+      },
+      {
+        "code": "gsap_repeated_fromto_without_baseline",
+        "severity": "warning",
+        "message": "2 tl.fromTo() calls target \"#intro-ring\" with no stable baseline. The last-authored fromTo \"from\" values become the element's resting state for any seek before the first tween actually runs, because GSAP applies fromTo from-values at authoring time (immediateRender), not at tween position.",
+        "selector": "#intro-ring",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Zenith 2K26\\saffron_insure\\video-src\\explainer\\compositions\\intro.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add `immediateRender: false` to every fromTo except the earliest-positioned one (at 0s), so pre-first-tween seeks keep its \"from\" values. A hiding `tl.set(..., 0)` baseline trips gsap_timeline_set_initial_hide, and a `gsap.set` authored before the fromTo calls is overwritten by them."
+      }
+    ],
+    "filesScanned": 5
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 9,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(2) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 146.8,
+          "top": 566,
+          "right": 173.2,
+          "bottom": 595,
+          "width": 26.4,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "28",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; resize the container to at least ~1613px x 75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "left": 13.2,
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 146.8,
+          "y": 566,
+          "width": 26.4,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 233.3,
+          "top": 566,
+          "right": 259.7,
+          "bottom": 595,
+          "width": 26.4,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "30",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 233.3,
+          "y": 566,
+          "width": 26.4,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(4) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 449.48,
+          "top": 566,
+          "right": 475.89,
+          "bottom": 595,
+          "width": 26.41,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "35",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 449.48,
+          "y": 566,
+          "width": 26.41,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(5) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 665.69,
+          "top": 566,
+          "right": 692.09,
+          "bottom": 595,
+          "width": 26.4,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "40",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 665.69,
+          "y": 566,
+          "width": 26.4,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(6) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 881.89,
+          "top": 566,
+          "right": 908.3,
+          "bottom": 595,
+          "width": 26.41,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "45",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 881.89,
+          "y": 566,
+          "width": 26.41,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(7) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 1098.19,
+          "top": 566,
+          "right": 1124.59,
+          "bottom": 595,
+          "width": 26.4,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "50",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 1098.19,
+          "y": 566,
+          "width": 26.4,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(8) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 1314.39,
+          "top": 566,
+          "right": 1340.8,
+          "bottom": 595,
+          "width": 26.41,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "55",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 1314.39,
+          "y": 566,
+          "width": 26.41,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(9) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 1530.59,
+          "top": 566,
+          "right": 1557,
+          "bottom": 595,
+          "width": 26.41,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "60",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; increase the container height to at least ~75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 1530.59,
+          "y": 566,
+          "width": 26.41,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      },
+      {
+        "code": "text_box_overflow",
+        "severity": "error",
+        "time": 5.556,
+        "selector": "#life-track > div:nth-of-type(10) > span:nth-of-type(1)",
+        "message": "Text extends outside its nearest visual/container box.",
+        "rect": {
+          "left": 1746.8,
+          "top": 566,
+          "right": 1773.2,
+          "bottom": 595,
+          "width": 26.4,
+          "height": 29
+        },
+        "containerSelector": "#life-track",
+        "text": "65",
+        "fixHint": "Text is 26px x 29px inside 1600px x 6px and overflows by up to 69px; resize the container to at least ~1613px x 75px or shrink font-size from 22px to ~5px, or allow wrapping with max-width/fitTextFontSize.",
+        "containerRect": {
+          "left": 160,
+          "top": 520,
+          "right": 1760,
+          "bottom": 526,
+          "width": 1600,
+          "height": 6
+        },
+        "overflow": {
+          "right": 13.2,
+          "bottom": 69
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 1746.8,
+          "y": 566,
+          "width": 26.4,
+          "height": 29
+        },
+        "firstSeen": 5.556,
+        "lastSeen": 7.778,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.556,
+          7.778
+        ]
+      }
+    ],
+    "duration": 20,
+    "samples": [
+      1.111,
+      3.333,
+      5.556,
+      7.778,
+      10,
+      12.222,
+      14.444,
+      16.667,
+      18.889,
+      19.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 9,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.111,
+      5.556,
+      10,
+      14.444,
+      18.889
+    ],
+    "checked": 48,
+    "passed": 48
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, the smallest \"01 — insure by saffron\" at 22 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "01 — insure by saffron",
+        "selector": "#intro-l",
+        "dataAttributes": {},
+        "sourceFile": "compositions/intro.html",
+        "bbox": {
+          "x": 96,
+          "y": 60,
+          "width": 300.09,
+          "height": 29
+        },
+        "time": 0.375,
+        "times": [
+          0.375,
+          0.375
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 3.5,
+        "elements": [
+          {
+            "selector": "#intro-l",
+            "text": "01 — insure by saffron",
+            "fontPx": 22,
+            "time": 0.375,
+            "seconds": 3.5
+          },
+          {
+            "selector": "#intro-r",
+            "text": "Life cover you can see",
+            "fontPx": 22,
+            "time": 0.375,
+            "seconds": 3.5
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 14 text elements stay under it for 0.5 s or more, the smallest \"28\" at 22 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "28",
+        "selector": "#life-track > div:nth-of-type(2) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/life.html",
+        "bbox": {
+          "x": 146.9,
+          "y": 566,
+          "width": 26.2,
+          "height": 29
+        },
+        "time": 4.375,
+        "times": [
+          4.25,
+          4.25,
+          4.25,
+          4.375,
+          4.375,
+          4.375,
+          4.375,
+          4.375,
+          4.375,
+          4.375,
+          4.375,
+          4.375,
+          5.25,
+          6.875
+        ],
+        "fontPx": 21.92,
+        "floorPx": 28,
+        "seconds": 5.625,
+        "elements": [
+          {
+            "selector": "#life-track > div:nth-of-type(2) > span:nth-of-type(1)",
+            "text": "28",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(3) > span:nth-of-type(1)",
+            "text": "30",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(4) > span:nth-of-type(1)",
+            "text": "35",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(5) > span:nth-of-type(1)",
+            "text": "40",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(6) > span:nth-of-type(1)",
+            "text": "45",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(7) > span:nth-of-type(1)",
+            "text": "50",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(8) > span:nth-of-type(1)",
+            "text": "55",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(9) > span:nth-of-type(1)",
+            "text": "60",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-track > div:nth-of-type(10) > span:nth-of-type(1)",
+            "text": "65",
+            "fontPx": 21.92,
+            "time": 4.375,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-l",
+            "text": "02 — Your timeline",
+            "fontPx": 22,
+            "time": 4.25,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#life-r",
+            "text": "Sample family · Hyderabad",
+            "fontPx": 22,
+            "time": 4.25,
+            "seconds": 5.75
+          },
+          {
+            "selector": "#life-c1 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "AGE 33 · MILESTONE",
+            "fontPx": 22,
+            "time": 5.25,
+            "seconds": 4.625
+          },
+          {
+            "selector": "#life-c2 > div:nth-of-type(1) > span:nth-of-type(2)",
+            "text": "AGE 48 · MILESTONE",
+            "fontPx": 22,
+            "time": 6.875,
+            "seconds": 3
+          },
+          {
+            "selector": "#life-age-k",
+            "text": "AGE",
+            "fontPx": 26,
+            "time": 4.25,
+            "seconds": 5.625
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 5 text elements stay under it for 0.5 s or more, the smallest \"03 — Kesaro Return\" at 22 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "03 — Kesaro Return",
+        "selector": "#kes-l",
+        "dataAttributes": {},
+        "sourceFile": "compositions/kesaro.html",
+        "bbox": {
+          "x": 96,
+          "y": 60,
+          "width": 245.53,
+          "height": 29
+        },
+        "time": 10.625,
+        "times": [
+          10.625,
+          10.625,
+          10.625,
+          10.875,
+          10.875
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 5.375,
+        "elements": [
+          {
+            "selector": "#kes-l",
+            "text": "03 — Kesaro Return",
+            "fontPx": 22,
+            "time": 10.625,
+            "seconds": 5.375
+          },
+          {
+            "selector": "#kes-r",
+            "text": "At term completion",
+            "fontPx": 22,
+            "time": 10.625,
+            "seconds": 5.375
+          },
+          {
+            "selector": "#kes-axis > span:nth-of-type(1)",
+            "text": "Age 28 · first premium",
+            "fontPx": 22,
+            "time": 10.875,
+            "seconds": 5.125
+          },
+          {
+            "selector": "#kes-axis > span:nth-of-type(2)",
+            "text": "Age 65 · refunded",
+            "fontPx": 22,
+            "time": 10.875,
+            "seconds": 5.125
+          },
+          {
+            "selector": "#kes-kick",
+            "text": "YOU REACH 65. THE TERM ENDS.",
+            "fontPx": 26,
+            "time": 10.625,
+            "seconds": 5.375
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 160
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

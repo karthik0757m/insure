@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/js/gsap.min.js"></script>
+    <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #111315; }
+      #ground { position: absolute; inset: 0; background: #111315; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1920" data-height="1080">
+      <div id="ground"></div>
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html" data-start="0" data-duration="3.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="turn" data-composition-id="turn" data-composition-src="compositions/turn.html" data-start="3.2" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="quote" data-composition-id="quote" data-composition-src="compositions/quote.html" data-start="6.2" data-duration="5.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="end" data-composition-id="end" data-composition-src="compositions/end.html" data-start="12" data-duration="3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <audio id="sfx-w1" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="0" data-duration="0.55" data-track-index="5" data-volume="0.4" data-media-start="0.03"></audio>
+      <audio id="sfx-w3" class="clip" src="assets/sfx/whoosh.mp3" data-start="0.97" data-duration="0.55" data-track-index="5" data-volume="0.4"></audio>
+      <audio id="sfx-strike" class="clip" src="assets/sfx/click-soft.mp3" data-start="1.85" data-duration="0.36" data-track-index="5" data-volume="1.6"></audio>
+      <audio id="sfx-out1" class="clip" src="assets/sfx/whoosh.mp3" data-start="2.85" data-duration="0.55" data-track-index="5" data-volume="0.5"></audio>
+      <audio id="sfx-life" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="3.79" data-duration="1.6" data-track-index="5" data-volume="0.38" data-fade-out="0.6"></audio>
+      <audio id="sfx-zoom" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="5.85" data-duration="0.55" data-track-index="5" data-volume="0.45"></audio>
+      <audio id="sfx-r1" class="clip" src="assets/sfx/pop.mp3" data-start="7.72" data-duration="0.6" data-track-index="5" data-volume="1.0"></audio>
+      <audio id="sfx-r2" class="clip" src="assets/sfx/click-soft.mp3" data-start="9.29" data-duration="0.36" data-track-index="5" data-volume="1.6"></audio>
+      <audio id="sfx-out3" class="clip" src="assets/sfx/whoosh.mp3" data-start="11.65" data-duration="0.55" data-track-index="5" data-volume="0.45"></audio>
+      <audio id="sfx-coin" class="clip" src="assets/sfx/sparkle.mp3" data-start="12.4" data-duration="1.6" data-track-index="5" data-volume="0.42"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

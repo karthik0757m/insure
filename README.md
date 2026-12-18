@@ -1,0 +1,45 @@
+# insure by saffron
+
+A life-cover needs finder for ZENITH '26 (BFSI-02), built on the B2 Life Insurance Needs Finder data pack.
+Four steps: your details → the cover your family would need → a plan sandbox → booking an advisor.
+
+> Saffron Life, its plans, riders, rates and advisors are **fictional** (from the hackathon data pack).
+> Prices are illustrative, not quotes or advice.
+
+## What's inside
+
+- `backend/`: FastAPI engine. Decimal pricing with `ROUND_HALF_UP` (README §6), eligibility on the whole basket (§6.3),
+  Net Needs and HLV, recommendations, what-ifs, advisor booking (demo date 2026-10-26), case summaries, and the
+  assistant (`/api/assistant`).
+- `index.html`, `css/`, `js/`, `assets/`, `i18n/`: the site. 3D coin intro, questionnaire with live validation,
+  cover breakdown and timeline, plan sandbox, what-ifs, advisors, plan library, glossary, and claims checklist.
+  All libraries and fonts are bundled, with no CDN.
+- `i18n/`: 12 languages (English, Hindi, Urdu (right to left), Marathi, Telugu, Malayalam, Tamil, Odia, Punjabi,
+  Bengali, Kannada, Gujarati). Translations are drafts awaiting native review.
+- `B2_Life_Insurance_Needs_Finder/`: the data pack. Its README is the source of truth for prices and rules.
+
+## Run locally
+
+```bash
+pip install -r requirements-dev.txt
+python -m uvicorn backend.api:app --port 8000
+# open http://localhost:8000
+```
+
+Tests: `python -m pytest -q` (engine) and `node --test tests/` (front end).
+
+## Deploy on Render
+
+The repo includes `render.yaml`. In Render, choose **New → Blueprint** and pick this repository. Or create a
+**Web Service** by hand:
+
+- Runtime: Python, version 3.12 (`PYTHON_VERSION=3.12.10`)
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn backend.api:app --host 0.0.0.0 --port $PORT`
+- Health check path: `/api/health`
+
+Optional: set `ANTHROPIC_API_KEY` in the service's environment to turn on the Claude assistant and machine
+translation for other languages. Without it, the assistant answers offline from the engine and the glossary.
+
+Advisor bookings are kept in `state/bookings.json`. On Render's free plan the disk resets on each deploy or
+restart, which suits a demo.

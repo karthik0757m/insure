@@ -1,0 +1,428 @@
+"""The Saffron assistant: grounded answers about the visitor's own numbers, in their language.
+
+Two paths, same contract  ->  {"parts" or "reply", "actions", "mode"}:
+
+* model:   Claude with a manual tool loop. Every rupee figure in a reply must come from an engine tool
+           (assess_family, quote_plan, check_plans, what_if, find_advisors); the system prompt carries the
+           data pack (14 plans, 5 riders, the glossary with its IRDAI facts, the claims rules) so the model
+           has nothing to invent. Buttons come from the add_action tool and are executed by the page.
+* offline: no model key (or the call fails): an intent matcher answers from the same engine and the
+           glossary. Replies are translation keys + values, so the page renders them in its language.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from . import advisors, eligibility, llm, pricing, whatif
+from .data import DATA
+from .needs import assess
+from .person import person_from_request
+from .recommend import recommend
+
+MAX_TURNS = 6
+PRODUCT_IDS = {p["product_id"] for p in DATA.products}
+ACTION_KINDS = ("open_plan", "set_cover", "set_term", "add_rider", "run_whatif", "book_advisor", "open_section")
+SECTIONS = ("stage-1", "stage-2", "stage-3", "stage-4", "plans", "learn", "claims")
+
+
+# ---------------- money, the way the page writes it ----------------
+
+def short(n) -> str:
+    n = int(n)
+    if n >= 10_000_000:
+        return f"₹{n / 10_000_000:.2f}".rstrip("0").rstrip(".") + " Cr"
+    if n >= 100_000:
+        return f"₹{n / 100_000:.2f}".rstrip("0").rstrip(".") + " L"
+    return pricing.inr(n)
+
+
+# ---------------- grounding: the data pack, compact ----------------
+
+def grounding() -> str:
+    lines = ["# Saffron Life catalogue (fictional, from the ZENITH '26 data pack)", ""]
+    for p in DATA.products:
+        lines.append(f"- {p['product_name']} [{p['product_id']}], {p['product_type']}: {p['plain_language_summary']} "
+                     f"Entry age {p['min_entry_age']}-{p['max_entry_age']}. NRIs: {'yes' if str(p.get('nri_eligible')).lower() in ('true', '1', 'yes') else 'no'}. "
+                     f"Features: {p.get('key_features') or '-'} Exclusions: {p.get('key_exclusions') or '-'}")
+    lines += ["", "# Riders"]
+    for r in DATA.riders.values():
+        lines.append(f"- {r['rider_name']} [{r['rider_id']}]: {r['benefit']}")
+    lines += ["", "# Glossary ([IRDAI] marks real Indian regulatory facts; everything about Saffron is fictional)"]
+    for g in DATA.glossary:
+        lines.append(f"- {g['term']}: {'[IRDAI] ' if g['irdai'] else ''}{plain(g['definition'])}")
+    return "\n".join(lines)
+
+
+_GROUNDING = None
+
+
+def _ground():
+    global _GROUNDING
+    if _GROUNDING is None:
+        _GROUNDING = grounding()
+    return _GROUNDING
+
+
+RULES = """You are the Saffron assistant on "insure by saffron", a life-cover needs finder. You help one visitor
+understand their own numbers and choices, warmly and plainly, like a patient friend who knows insurance.
+
+Rules:
+- Reply in {language}. Keep plan names, rider names and rupee amounts exactly as the tools give them; write
+  amounts in Indian style (lakh/crore, e.g. "₹1.05 Cr", "₹28 L", "₹992"). Never convert to other currencies.
+- Every rupee figure, age limit or premium you state must come from a tool result in this conversation or
+  from the catalogue below. If you don't have it, call the tool. Never estimate or round a price yourself.
+- Use tools for the visitor's own situation: assess_family for cover needed, quote_plan for prices,
+  check_plans for what they can buy, what_if for life changes, find_advisors for people to talk to.
+- Offer at most two next steps as buttons with add_action (e.g. open a plan, set the cover slider, run a
+  what-if, book an advisor). Don't describe the buttons in the text.
+- Keep replies under 120 words, no headings, no tables. One short paragraph or a few short lines.
+- Saffron Life and its plans are fictional and prices are illustrative; say so when you quote a price.
+- You are not a licensed advisor. For medical underwriting, tax or claims decisions, suggest booking an
+  advisor. Don't give investment advice beyond what the catalogue says.
+- If the visitor hasn't filled in their details yet, say so kindly and offer to open Step 1 or a sample family.
+"""
+
+TOOLS = [
+    {"name": "assess_family", "description": "The visitor's cover need from the engine: family need, savings counted, existing cover, the gap, recommended cover, suggested plan and its monthly price, and the human-life-value ceiling. Takes no input; uses the visitor's current details.",
+     "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "quote_plan", "description": "Exact illustrative price for one Saffron plan for this visitor, with any automatic adjustments (caps) the engine made and whether the basket stays within the rules.",
+     "input_schema": {"type": "object", "properties": {
+         "product_id": {"type": "string", "description": "Plan id from the catalogue, e.g. PRD-X4CBUF"},
+         "sum_assured": {"type": "integer", "description": "Cover in rupees; omit to use the recommended cover"},
+         "term": {"type": "integer", "description": "Policy term in years; omit for the engine's choice"},
+         "riders": {"type": "array", "items": {"type": "string"}, "description": "Rider ids to add"},
+         "mode": {"type": "string", "enum": ["monthly", "quarterly", "half_yearly", "annual"]}},
+         "required": ["product_id"], "additionalProperties": False}},
+    {"name": "check_plans", "description": "Which of the 14 plans this visitor can and cannot buy, with the reason for each one they can't.",
+     "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "what_if", "description": "Before/after cover gap and price for a life change. Use a preset when one fits, else describe the change in text (e.g. 'my salary becomes 30 lakh').",
+     "input_schema": {"type": "object", "properties": {
+         "preset": {"type": "string", "enum": list(whatif.PRESETS.keys())},
+         "text": {"type": "string"}}, "additionalProperties": False}},
+    {"name": "find_advisors", "description": "Advisors ranked language first, with their next free slot.",
+     "input_schema": {"type": "object", "properties": {
+         "language": {"type": "string", "description": "e.g. Hindi, Tamil, English"},
+         "specialisation": {"type": "string", "enum": ["term_protection", "child_planning", "retirement_planning", "ulip_and_investments", "nri_clients", "senior_citizens", "home_loan_protection", "high_net_worth", "women_and_homemakers", "first_time_buyers", "business_owners", "gig_and_self_employed", "endowment_and_savings", "whole_life_and_legacy", "claims_and_policy_servicing"]}},
+         "additionalProperties": False}},
+    {"name": "add_action", "description": "Attach a button to your reply that the page will run when tapped.",
+     "input_schema": {"type": "object", "properties": {
+         "kind": {"type": "string", "enum": list(ACTION_KINDS)},
+         "label": {"type": "string", "description": "Short button text in the reply language"},
+         "product_id": {"type": "string"}, "value": {"type": "integer"}, "rider_id": {"type": "string"},
+         "preset": {"type": "string"}, "text": {"type": "string"}, "advisor_id": {"type": "string"},
+         "section": {"type": "string", "enum": list(SECTIONS)}},
+         "required": ["kind", "label"], "additionalProperties": False}},
+]
+
+
+# ---------------- tools (pure engine calls) ----------------
+
+class Ctx:
+    def __init__(self, state: dict):
+        self.state = state or {}
+        self.person, self.person_errors = (None, [])
+        if self.state.get("person") or self.state.get("profile_id"):
+            self.person, self.person_errors = person_from_request({k: self.state[k] for k in ("person", "profile_id") if self.state.get(k)})
+        self.selection = self.state.get("selection") or {}
+        self.actions: list[dict] = []
+        self._rec = None
+
+    def rec(self):
+        if self._rec is None and self.person:
+            self._rec = (assess(self.person), recommend(self.person))
+        return self._rec
+
+
+NO_PERSON = {"error": "no_details", "message": "The visitor hasn't entered their details yet. Offer to open Step 1 (open_section stage-1) or a sample family."}
+
+
+def t_assess(ctx: Ctx, _):
+    if not ctx.person:
+        return NO_PERSON
+    a, r = ctx.rec()
+    b = r["basket"][0] if r["basket"] else None
+    return {"total_need": short(a["total_need"]), "savings_counted": short(a["assets_total"]), "existing_cover": short(a["existing_total"]),
+            "gap": short(a["gap"]), "recommended_cover": short(r["recommended_cover"]), "status": r["status"],
+            "suggested_plan": b and {"product_id": b["product_id"], "name": b["product_name"], "cover": short(b["sum_assured"]), "term_years": b["term"],
+                                     "monthly": short(b["quote"]["total_instalment"])},
+            "human_life_value": short(a["hlv"]["value"]) if a.get("hlv", {}).get("value") is not None else None,
+            "lines": [{"what": l.get("label") or l.get("key"), "amount": short(l["amount"])} for l in a["lines"] if l.get("amount")],
+            "notes": [n.get("message") for n in r.get("notes", []) if isinstance(n, dict)][:3]}
+
+
+def t_quote(ctx: Ctx, i):
+    if not ctx.person:
+        return NO_PERSON
+    pid = i.get("product_id")
+    if pid not in PRODUCT_IDS:
+        return {"error": "unknown_product", "message": "Use a product_id from the catalogue."}
+    p = ctx.person
+    sa = i.get("sum_assured") or (ctx.rec()[1]["recommended_cover"] or None)
+    q = pricing.quote(pid, p["age"], p["gender"], p["smoker_status"], sum_assured=sa, term=i.get("term"), riders=i.get("riders") or [], mode=i.get("mode") or "monthly")
+    if not q.get("ok"):
+        return {"ok": False, "reasons": [e.get("message") for e in q.get("errors", [])]}
+    el = eligibility.check_basket(p, [{"product_id": pid, "sum_assured": q.get("sum_assured") or 0, "term": q["term"], "ppo": q["ppo"]}])
+    return {"ok": True, "plan": q["product_name"], "cover": short(q.get("sum_assured") or 0), "term_years": q["term"], "mode": q["mode"],
+            "instalment": short(q["total_instalment"]), "riders": [{"name": r.get("rider_name"), "cover": short(r.get("sum_assured") or 0), "instalment": short(r.get("instalment") or 0)} for r in q.get("riders", [])],
+            "adjusted": [a.get("message") for a in q.get("adjustments", [])], "within_rules": el.get("ok", True),
+            "rule_problems": [e.get("message") for e in el.get("errors", [])], "disclaimer": q.get("disclaimer")}
+
+
+def t_check(ctx: Ctx, _):
+    if not ctx.person:
+        return NO_PERSON
+    r = ctx.rec()[1]
+    names = {p["product_id"]: p["product_name"] for p in DATA.products}
+    return {"can_buy": [names[x] for x in r["eligible"]],
+            "cannot_buy": [{"plan": x["product_name"], "why": x["errors"][0]["message"]} for x in r["ineligible"]]}
+
+
+def t_whatif(ctx: Ctx, i):
+    if not ctx.person:
+        return NO_PERSON
+    if not i.get("preset") and not (i.get("text") or "").strip():
+        return {"error": "need_change", "message": "Give a preset or a text description."}
+    w = whatif.run(ctx.person, preset=i.get("preset"), text=i.get("text"))
+    if not w["ok"]:
+        return {"ok": False, "reasons": [e.get("message") for e in w["errors"]]}
+    side = lambda s: {"gap": short(s["gap"]), "cover": short(s["cover"]), "monthly": short(s["monthly_premium"] or 0), "plan": s.get("product_name")}
+    return {"ok": True, "change": w["change"], "before": side(w["before"]), "after": side(w["after"])}
+
+
+def t_advisors(ctx: Ctx, i):
+    lang = i.get("language") or (ctx.person or {}).get("preferred_language") or ctx.state.get("language_name")
+    out = []
+    for a in advisors.rank(lang, i.get("specialisation"), None)[:3]:
+        slots = advisors.open_slots(a["advisor_id"])
+        out.append({"advisor_id": a["advisor_id"], "name": a["advisor_name"], "languages": a["languages"], "rating": a.get("rating"),
+                    "years": a.get("years_experience"), "next_slot": slots[0]["slot_start"] if slots else None})
+    return {"advisors": out, "note": "Booking date is the demo date, 2026-10-26 onwards."}
+
+
+def t_action(ctx: Ctx, i):
+    kind = i.get("kind")
+    if kind not in ACTION_KINDS:
+        return {"error": "bad_kind"}
+    if kind == "open_plan" and i.get("product_id") not in PRODUCT_IDS:
+        return {"error": "unknown_product"}
+    if kind == "open_section" and i.get("section") not in SECTIONS:
+        return {"error": "bad_section"}
+    if len(ctx.actions) >= 3:
+        return {"error": "too_many", "message": "Two or three buttons are enough."}
+    a = {k: v for k, v in i.items() if v not in (None, "")}
+    a["label"] = str(a.get("label", ""))[:48]
+    ctx.actions.append(a)
+    return {"ok": True}
+
+
+RUN = {"assess_family": t_assess, "quote_plan": t_quote, "check_plans": t_check, "what_if": t_whatif, "find_advisors": t_advisors, "add_action": t_action}
+
+
+def state_note(ctx: Ctx) -> str:
+    bits = []
+    if ctx.person:
+        p = ctx.person
+        bits.append(f"Visitor: {p.get('full_name') or 'not named'}, age {p['age']}, {p['gender']}, {p.get('city')}, {p['residency_status']}, "
+                    f"{p['employment_type']}, income {short(p['annual_income_inr'])}/yr, children {p.get('children_ages') or 'none'}, "
+                    f"tobacco: {p['smoker_status']}, budget {short(p['monthly_premium_budget_inr']) + '/month' if p.get('monthly_premium_budget_inr') else 'not given'}.")
+    else:
+        bits.append("Visitor has not entered details yet.")
+    if ctx.selection.get("product_id"):
+        s = ctx.selection
+        bits.append(f"In the plan sandbox they chose {s.get('product_id')} with cover {short(s.get('sum_assured') or 0)}, term {s.get('term')}, riders {s.get('riders') or 'none'}.")
+    if ctx.state.get("stage"):
+        bits.append(f"They are on step {ctx.state['stage']} of 4.")
+    return " ".join(bits)
+
+
+# ---------------- model path ----------------
+
+def _blocks(content):
+    out = []
+    for b in content:
+        out.append(b.model_dump() if hasattr(b, "model_dump") else b)
+    return out
+
+
+def ask_model(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
+    system = [{"type": "text", "text": RULES.format(language=language) + "\n\n" + _ground(), "cache_control": {"type": "ephemeral"}},
+              {"type": "text", "text": "Current journey: " + state_note(ctx)}]
+    messages = [{"role": m["role"], "content": str(m["text"])[:1200]} for m in history[-8:] if m.get("role") in ("user", "assistant") and m.get("text")]
+    while messages and messages[0]["role"] != "user":
+        messages.pop(0)
+    messages.append({"role": "user", "content": question})
+    for _ in range(MAX_TURNS):
+        resp = llm.create(max_tokens=4000, system=system, tools=TOOLS, messages=messages, output_config={"effort": "low"})
+        if resp.stop_reason == "refusal":
+            return {"ok": False, "reason": "refusal"}
+        messages.append({"role": "assistant", "content": _blocks(resp.content)})
+        uses = [b for b in resp.content if getattr(b, "type", None) == "tool_use"]
+        if resp.stop_reason != "tool_use" or not uses:
+            text = "\n".join(b.text for b in resp.content if getattr(b, "type", None) == "text").strip()
+            return {"ok": True, "reply": text, "actions": ctx.actions, "mode": "model"}
+        results = []
+        for u in uses:
+            fn = RUN.get(u.name)
+            try:
+                res = fn(ctx, u.input or {}) if fn else {"error": "unknown_tool"}
+            except Exception as e:  # an engine bug must not break the chat; the model is told and can recover
+                res = {"error": "engine_error", "message": str(e)[:200]}
+            results.append({"type": "tool_result", "tool_use_id": u.id, "content": json.dumps(res, ensure_ascii=False, default=str),
+                            **({"is_error": True} if isinstance(res, dict) and res.get("error") else {})})
+        messages.append({"role": "user", "content": results})
+    return {"ok": False, "reason": "too_many_steps"}
+
+
+# ---------------- offline path ----------------
+
+WHATIF_WORDS = [
+    ("job_loss", r"\b(lose|lost|losing)\b.*\bjob|job loss|laid off|unemploy"),
+    ("second_child", r"second child|another (child|baby)|new baby|have a baby"),
+    ("salary_jump", r"salary|pay rise|raise|hike|promotion"),
+    ("loan_prepaid", r"prepa|pay off|paid off|close (my|the) loan"),
+    ("spouse_starts_working", r"(wife|husband|spouse|partner).*(start|begin|join).*(work|job)"),
+    ("retire_at_55", r"retire (at|by) 55|retire early|early retirement"),
+]
+
+
+def P(key, en, **vars):
+    return {"key": "as." + key, "en": en, "vars": vars}
+
+
+def _norm(s):
+    return re.sub(r"[^a-z0-9 ]+", " ", s.lower())
+
+
+def _glossary_hit(q: str):
+    qw = set(_norm(q).split()) - {"what", "is", "a", "an", "the", "does", "mean", "meaning", "of", "explain", "tell", "me", "about", "how", "my", "in"}
+    best, score = None, 0
+    for g in DATA.glossary:
+        tw = set(_norm(g["term"]).split())
+        s = len(qw & tw) / max(1, len(tw))
+        if _norm(g["term"]).strip() and _norm(g["term"]).strip() in _norm(q):
+            s += 1
+        if s > score:
+            best, score = g, s
+    return best if score >= 0.5 else None
+
+
+def offline(question: str, ctx: Ctx) -> dict:
+    q = question.lower()
+    parts, acts = [], []
+
+    for preset, rx in WHATIF_WORDS:
+        if re.search(rx, q):
+            if not ctx.person:
+                break
+            w = whatif.run(ctx.person, preset=preset)
+            if w["ok"]:
+                b, a = w["before"], w["after"]
+                parts.append(P("whatif", "{change}. Your cover gap goes from {gap_before} to {gap_after}, and the suggested plan from {price_before} to {price_after} a month.",
+                               change=w["change"][0], gap_before=b["gap"], gap_after=a["gap"], price_before=b["monthly_premium"] or 0, price_after=a["monthly_premium"] or 0))
+                parts[-1]["preset"] = preset
+                acts.append({"kind": "run_whatif", "preset": preset, "label_key": "as.btn_whatif", "label": "See it side by side"})
+                return done(parts, acts)
+
+    for p in DATA.products:
+        short_name = p["product_name"].replace("Saffron ", "").lower()
+        if short_name in q:
+            parts.append({"key": "plan.summary." + p["product_id"], "en": p["plain_language_summary"], "vars": {}, "head": p["product_name"]})
+            if ctx.person:
+                el = next((x for x in ctx.rec()[1]["ineligible"] if x["product_id"] == p["product_id"]), None)
+                if el:
+                    parts.append({"msg": el["errors"][0]})
+            acts.append({"kind": "open_plan", "product_id": p["product_id"], "label_key": "as.btn_plan", "label": "Open this plan"})
+            return done(parts, acts)
+
+    for r in DATA.riders.values():
+        name = r["rider_name"].lower().replace(" rider", "")
+        if name in q or (("critical" in q and "critical" in name) or ("waiver" in q and "waiver" in name) or ("accident" in q and "accidental death" in name)):
+            parts.append({"key": "rider.benefit." + r["rider_id"], "en": r["benefit"], "vars": {}, "head": r["rider_name"], "head_key": "rider.name." + r["rider_id"]})
+            return done(parts, acts)
+
+    if re.search(r"advis|book|talk to|speak to|call|human|agent", q):
+        lang = (ctx.person or {}).get("preferred_language") or ctx.state.get("language_name")
+        top = advisors.rank(lang, None, None)[:1]
+        if top:
+            a = top[0]
+            slots = advisors.open_slots(a["advisor_id"])
+            parts.append(P("advisor", "{name} speaks {langs} and has {years} years' experience. The next free time is {slot}.",
+                           name=a["advisor_name"], langs=", ".join(a["languages"]), years=a.get("years_experience"), slot=(slots[0]["slot_start"] if slots else "-")))
+            acts.append({"kind": "book_advisor", "advisor_id": a["advisor_id"], "label_key": "as.btn_book", "label": "Book this advisor"})
+            return done(parts, acts)
+
+    if re.search(r"claim|die|death|nominee", q) and not re.search(r"how much|cover|need", q):
+        parts.append(P("claim", "Your nominee tells the insurer and sends the papers on the claims checklist. Under IRDAI rules, a death claim must be settled within 15 days of being reported, or within 45 days if it needs investigation."))
+        acts.append({"kind": "open_section", "section": "claims", "label_key": "as.btn_claims", "label": "Open the claims checklist"})
+        return done(parts, acts)
+
+    if re.search(r"how much|cover|enough|need|sum assured|gap", q) and not _glossary_hit(q):
+        if not ctx.person:
+            return no_person()
+        a, r = ctx.rec()
+        b = r["basket"][0] if r["basket"] else None
+        if r["status"] == "covered" or not b:
+            parts.append(P("covered", "Your savings and existing cover already meet your family's needs, so you don't need new cover today."))
+        else:
+            parts.append(P("cover", "Your family would need {need} in all. After your savings and the {existing} cover you already have, the gap is {gap}. We suggest {plan} for {cover} at {price} a month.",
+                           need=a["total_need"], existing=a["existing_total"], gap=a["gap"], plan=b["product_name"], cover=b["sum_assured"], price=b["quote"]["total_instalment"]))
+            acts.append({"kind": "open_section", "section": "stage-2", "label_key": "as.btn_breakdown", "label": "Show the breakdown"})
+        return done(parts, acts)
+
+    if re.search(r"price|premium|cost|cheap|expens|afford|pay", q):
+        if not ctx.person:
+            return no_person()
+        b = ctx.rec()[1]["basket"]
+        if b:
+            parts.append(P("price", "{plan} for {cover} over {term} years costs {price} a month. Prices are illustrative; Saffron Life is fictional.",
+                           plan=b[0]["product_name"], cover=b[0]["sum_assured"], term=b[0]["term"], price=b[0]["quote"]["total_instalment"]))
+            acts.append({"kind": "open_section", "section": "stage-3", "label_key": "as.btn_sandbox", "label": "Try other prices"})
+            return done(parts, acts)
+
+    g = _glossary_hit(question)
+    if g:
+        parts.append({"key": "gdef." + _slug(g["term"]), "en": plain(g["definition"]), "vars": {}, "head": g["term"],
+                      "head_key": "gterm." + _slug(g["term"]), "irdai": g["irdai"]})
+        acts.append({"kind": "open_section", "section": "learn", "label_key": "as.btn_learn", "label": "More words"})
+        return done(parts, acts)
+
+    parts.append(P("help", "I can explain your cover, prices, plans and insurance words, try a life change, or find an advisor in your language. Try: “How much cover do I need?”"))
+    return done(parts, acts)
+
+
+def plain(md: str) -> str:
+    return re.sub(r"\*\*\[IRDAI\]\*\*\s*", "", md).replace("**", "").replace("`", "").strip()
+
+
+def _slug(term):
+    return re.sub(r"[^a-z0-9]+", "-", term.lower()).strip("-")
+
+
+def no_person():
+    return done([P("no_details", "Tell me a little about you first: fill in Step 1, or open a sample family, and I'll use your numbers.")],
+                [{"kind": "open_section", "section": "stage-1", "label_key": "as.btn_start", "label": "Go to Step 1"}])
+
+
+def done(parts, actions):
+    return {"ok": True, "parts": parts, "actions": actions, "mode": "offline"}
+
+
+# ---------------- entry point ----------------
+
+def answer(question: str, state: dict | None, language: str = "English", history: list | None = None) -> dict:
+    ctx = Ctx(state or {})
+    if llm.available():
+        try:
+            r = ask_model(question, ctx, language, history or [])
+            if r.get("ok") and r.get("reply"):
+                return r
+            fallback = offline(question, Ctx(state or {}))
+            fallback["note"] = r.get("reason", "empty")
+            return fallback
+        except Exception as e:  # network, auth, rate limit: answer offline and say so
+            fallback = offline(question, Ctx(state or {}))
+            fallback["note"] = "model_error"
+            fallback["detail"] = type(e).__name__
+            return fallback
+    return offline(question, ctx)

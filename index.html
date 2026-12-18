@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>insure by saffron — the life cover your family needs, in plain words</title>
+  <meta name="description" content="Answer a few questions and see how much life cover your family would need, what Saffron's plans cost, and talk it through with an advisor in your language.">
+  <meta name="theme-color" content="#F7F5F0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%23F59E0B%27 stroke=%27%23B45309%27 stroke-width=%272%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27%23FDE047%27/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/poppins-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="js/vendor/driver.css">
+  <link rel="stylesheet" href="js/vendor/lenis.css">
+  <link rel="stylesheet" href="css/saffron-theme.css?v=20">
+</head>
+<body class="is-preloading">
+  <a class="skip-link" href="#stage-1">Skip to the questions</a>
+
+  <!-- ============ HEADER (the Stage 1 lockup docks into #logoSlot) ============ -->
+  <header class="site-header" id="siteHeader">
+    <a class="logo-slot" id="logoSlot" href="#top" aria-label="insure by saffron, back to top"></a>
+    <nav class="stage-nav" aria-label="Your four steps">
+      <ol>
+        <li><a href="#stage-1" data-stage-link="1"><span class="stage-nav__n num">1</span><span data-i18n="nav.s1">Your details</span></a></li>
+        <li><a href="#stage-2" data-stage-link="2"><span class="stage-nav__n num">2</span><span data-i18n="nav.s2">Your cover</span></a></li>
+        <li><a href="#stage-3" data-stage-link="3"><span class="stage-nav__n num">3</span><span data-i18n="nav.s3">Your plan</span></a></li>
+        <li><a href="#stage-4" data-stage-link="4"><span class="stage-nav__n num">4</span><span data-i18n="nav.s4">An advisor</span></a></li>
+      </ol>
+    </nav>
+    <nav class="lib-nav" aria-label="Library">
+      <a href="#plans" data-i18n="nav.plans">Plans</a><a href="#learn" data-i18n="nav.learn">Learn</a><a href="#claims" data-i18n="nav.claims">Claims</a>
+    </nav>
+    <div class="site-actions">
+      <div class="lang-pick">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.75 8h12.5M8 1.75c1.9 2 2.75 4 2.75 6.25S9.9 12.25 8 14.25M8 1.75C6.1 3.75 5.25 5.75 5.25 8S6.1 12.25 8 14.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <label class="sr-only" for="langPick" data-i18n="lang.label">Language</label>
+        <select id="langPick"><option value="en">English</option></select>
+      </div>
+      <button type="button" class="pill-btn" id="accountBtn" aria-haspopup="dialog">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.75 13.5c.8-2.4 2.8-3.6 5.25-3.6s4.45 1.2 5.25 3.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>Sign in</span>
+      </button>
+      <button type="button" class="pill-btn" data-tour-start>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 6.2a1.7 1.7 0 0 1 3.2.8c0 1.2-1.6 1.4-1.6 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".9" fill="currentColor"/></svg>
+        <span data-i18n="nav.guide">Guide me</span>
+      </button>
+    </div>
+  </header>
+
+  <form class="lang-other" id="langOther" hidden novalidate>
+    <label for="langOtherInput" data-i18n="lang.other_label">Which language?</label>
+    <div class="input"><input id="langOtherInput" autocomplete="off" maxlength="40" placeholder="French, Assamese…" aria-describedby="langOther-err"></div>
+    <button class="btn btn--primary btn--sm" type="submit" data-i18n="lang.other_go">Translate</button>
+    <button class="link" type="button" data-lang-cancel data-i18n="lang.cancel">Cancel</button>
+    <p class="field__error" id="langOther-err" aria-live="polite"></p>
+  </form>
+  <p class="lang-note" id="langNote" role="status" hidden></p>
+
+  <main class="landing" id="top">
+    <p class="sr-only" id="appLive" aria-live="polite"></p>
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero__copy">
+        <p class="kicker" data-i18n="hero.kicker">Life cover, worked out with you</p>
+        <h1 class="display" id="heroTitle" data-i18n="hero.title">How much cover would your family need?</h1>
+        <p class="lede" data-i18n="hero.lede">Tell us about the people who rely on you, your loans and your plans. We'll show the cover that keeps them steady, what it costs each month, and an advisor who speaks your language.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary btn--lg" href="#stage-1" data-stage-link="1"><span class="btn__label" data-i18n="hero.start">Start with your details</span></a>
+          <button type="button" class="btn btn--quiet btn--lg" data-video-open aria-controls="watch-story">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.3 7v6l5-3z" fill="currentColor"/></svg>
+            <span data-i18n="hero.watch">Watch 20s explainer</span>
+          </button>
+        </div>
+        <div class="personas" id="personas">
+          <p class="personas__label" id="personasLabel" data-i18n="persona.label">Or open a sample family</p>
+          <div class="personas__pills" id="personaPills" role="group" aria-labelledby="personasLabel">
+            <span class="persona-pill persona-pill--ghost" aria-hidden="true"></span>
+            <span class="persona-pill persona-pill--ghost" aria-hidden="true"></span>
+            <span class="persona-pill persona-pill--ghost" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__stage" aria-hidden="true">
+        <div class="shield3d" data-shield>
+          <svg class="shield3d__fallback" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></svg>
+        </div>
+        <div class="prop prop--coin" data-prop data-depth="0.7"><div class="prop__tilt"><img class="prop__img" src="assets/parallax/coin-front.webp" alt="" width="240" height="240" decoding="async"></div></div>
+        <div class="prop prop--card" data-prop data-depth="0.4"><div class="prop__tilt"><img class="prop__img" src="assets/parallax/glass-policy-card.webp" alt="" width="900" height="602" decoding="async"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ STAGE 1: QUESTIONNAIRE ============ -->
+    <section class="jstage jstage--form" id="stage-1" data-stage="1" aria-labelledby="s1Title">
+      <header class="jstage__head">
+        <p class="jstage__step num">01</p>
+        <h2 class="h2" id="s1Title" data-i18n="s1.title">About you and your family</h2>
+        <p class="lede" data-i18n="s1.lede">Takes about four minutes. Optional questions are marked, and nothing that changes your price is filled in for you.</p>
+      </header>
+      <form class="qform" id="questionnaire" novalidate>
+        <div class="notice notice--error" id="formNotice" tabindex="-1" role="alert" hidden></div>
+        <div class="qform__submit">
+          <button type="submit" class="btn btn--primary btn--lg" id="submitAnswers"><span class="btn__spin" aria-hidden="true"></span><span class="btn__label" data-i18n="form.submit">Work out my cover</span></button>
+          <p class="hint" data-i18n="form.private">Your answers stay in this browser tab and go only to the calculator.</p>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============ STAGE 2: COVER & BREAKDOWN ============ -->
+    <section class="jstage jstage--cover" id="stage-2" data-stage="2" aria-labelledby="s2Title">
+      <div class="jstage__props" aria-hidden="true">
+        <div class="prop prop--keys" data-prop data-depth="0.5"><div class="prop__tilt"><img class="prop__img" src="assets/parallax/home-keys-emblem.webp" alt="" width="900" height="602" loading="lazy" decoding="async"></div></div>
+      </div>
+      <header class="jstage__head jstage__head--row">
+        <div>
+          <p class="jstage__step num">02</p>
+          <h2 class="h2" id="s2Title" data-i18n="s2.title">The cover your family would need</h2>
+        </div>
+        <button type="button" class="speak" data-speak role="switch" aria-checked="false" aria-label="Bank speak: show the words a policy document uses">
+          <span class="speak__opt speak__opt--plain" data-i18n="speak.plain">Plain human</span><span class="speak__track" aria-hidden="true"><span></span></span><span class="speak__opt speak__opt--bank" data-i18n="speak.bank">Bank speak</span>
+        </button>
+      </header>
+      <div class="cover" id="coverSummary">
+        <p class="jstage__locked" data-i18n="s2.locked">Answer the questions in step 1, or open a sample family, and your numbers appear here.</p>
+      </div>
+      <div class="cover-detail" id="coverDetail" hidden>
+        <div class="breakdown" id="breakdown"></div>
+        <div class="timeline">
+          <h3 class="bd__title" data-i18n="tl.title">Your cover across the years</h3>
+          <p class="tl-legend"><span class="tl-key tl-key--need" data-i18n="tl.key_need">What your family would need</span><span class="tl-key tl-key--cover" data-term="sum_assured">Cover</span></p>
+          <div class="timeline__chart" id="timelineChart" aria-hidden="true"></div>
+          <label class="sb-label" for="ageScrub" data-i18n="tl.scrub">Slide to any age, from today to 85</label>
+          <input type="range" id="ageScrub" min="18" max="85" step="1" value="40">
+          <div class="tl-readout" id="ageReadout"></div>
+          <ul class="tl-ms-list" id="timelineMilestones" aria-label="Life events on the timeline"></ul>
+        </div>
+        <a class="btn btn--primary btn--lg" href="#stage-3" data-stage-link="3"><span class="btn__label" data-i18n="s2.next">Shape your plan</span></a>
+      </div>
+    </section>
+
+    <!-- ============ STAGE 3: PLAN SANDBOX ============ -->
+    <section class="jstage jstage--plan" id="stage-3" data-stage="3" aria-labelledby="s3Title">
+      <div class="jstage__props" aria-hidden="true">
+        <div class="prop prop--card2" data-prop data-depth="0.4"><div class="prop__tilt"><img class="prop__img" src="assets/parallax/glass-policy-card.webp" alt="" width="900" height="602" loading="lazy" decoding="async"></div></div>
+      </div>
+      <header class="jstage__head jstage__head--row">
+        <div>
+          <p class="jstage__step num">03</p>
+          <h2 class="h2" id="s3Title" data-i18n="s3.title">Shape your plan</h2>
+        </div>
+        <button type="button" class="speak" data-speak role="switch" aria-checked="false" aria-label="Bank speak: show the words a policy document uses">
+          <span class="speak__opt speak__opt--plain" data-i18n="speak.plain">Plain human</span><span class="speak__track" aria-hidden="true"><span></span></span><span class="speak__opt speak__opt--bank" data-i18n="speak.bank">Bank speak</span>
+        </button>
+      </header>
+      <p class="jstage__locked" data-locked-note="3" data-i18n="s3.locked">Compare plans, add riders and try what-ifs once your cover is worked out.</p>
+      <div class="sandbox" id="sandbox" hidden>
+        <div class="sandbox__plans">
+          <h3 class="bd__title" data-i18n="sb.plans">Plans you can take</h3>
+          <div id="planList"></div>
+        </div>
+        <div class="sandbox__main">
+          <div class="sandbox__controls">
+            <h3 class="bd__title" id="sbPlanName"></h3>
+            <p class="sb-plan-summary" id="sbPlanSummary"></p>
+            <div id="sbControls"></div>
+          </div>
+          <aside class="sandbox__price" id="sbPrice" aria-labelledby="sbPriceLabel">
+            <p class="sb-price__label" id="sbPriceLabel"><span data-term="premium">What you pay</span></p>
+            <p class="sb-price"><span class="sb-price__amt num" id="sbTotal">—</span> <span class="sb-price__per" id="sbPer"></span></p>
+            <p class="sb-facts" id="sbFacts"></p>
+            <div class="sb-banners" id="sbBanners" role="status"></div>
+            <dl class="sb-lines" id="sbLines"></dl>
+            <div class="sb-refund" id="sbRefund" hidden>
+              <img class="sb-refund__coin" src="assets/parallax/coin-front.webp" alt="" width="64" height="64" aria-hidden="true">
+              <div><p class="sb-label">Kesaro Return · <span data-term="refund">Your base premiums back</span></p><p id="sbRefundText"></p></div>
+            </div>
+            <div class="sb-projection" id="sbProjection" hidden></div>
+            <p class="price-note" data-i18n="disclaimer.price">Illustrative price from fictional Saffron products, not an offer.</p>
+            <div class="sb-actions">
+              <button type="button" class="btn btn--primary" id="sbChoose"><span class="btn__label" data-i18n="sb.choose">Choose this plan</span></button>
+              <button type="button" class="btn btn--quiet btn--sm" id="sbCompareAdd"><span data-i18n="sb.compare">Add to comparison</span></button>
+            </div>
+          </aside>
+        </div>
+        <details class="sb-excl" id="sbExclusions"></details>
+        <div class="sb-compare" id="sbCompare" hidden></div>
+      </div>
+    </section>
+
+    <!-- ============ WHAT-IF ============ -->
+    <section class="jstage jstage--whatif" id="whatif" aria-labelledby="wiTitle" hidden>
+      <div class="jstage__props" aria-hidden="true">
+        <div class="prop prop--cap" data-prop data-depth="0.3"><div class="prop__tilt"><img class="prop__img" src="assets/parallax/grad-cap-emblem.webp" alt="" width="900" height="506" loading="lazy" decoding="async"></div></div>
+      </div>
+      <header class="jstage__head">
+        <p class="jstage__step" data-i18n="wi.kicker">What if</p>
+        <h2 class="h2" id="wiTitle" data-i18n="wi.title">What if life changes?</h2>
+        <p class="lede" data-i18n="wi.lede">Try a change and see your cover and price before and after, side by side. Nothing changes unless you say so.</p>
+      </header>
+      <div class="wi-presets" id="wiPresets" role="group" aria-label="Common changes"></div>
+      <form class="wi-form" id="wiForm" novalidate>
+        <label class="sb-label" for="wiText" data-i18n="wi.own">Or describe it in your own words</label>
+        <div class="wi-form__row">
+          <div class="input"><input id="wiText" type="text" autocomplete="off" maxlength="160" placeholder="My salary goes up to 30 lakh" aria-describedby="wiError" data-i18n-attr="placeholder:wi.placeholder"></div>
+          <button type="submit" class="btn btn--primary" id="wiRun"><span class="btn__spin" aria-hidden="true"></span><span class="btn__label" data-i18n="wi.run">See the difference</span></button>
+        </div>
+        <p class="field__error" id="wiError" aria-live="polite"></p>
+      </form>
+      <div class="wi-result" id="wiResult" hidden></div>
+    </section>
+
+    <!-- ============ STAGE 4: ADVISOR ============ -->
+    <section class="jstage jstage--advisor" id="stage-4" data-stage="4" aria-labelledby="s4Title">
+      <div class="jstage__props" aria-hidden="true">
+        <div class="prop prop--wave" data-prop data-depth="0.35"><div class="prop__tilt"><img class="prop__img" src="assets/parallax/advisor-wave-badge.webp" alt="" width="900" height="458" loading="lazy" decoding="async"></div></div>
+      </div>
+      <header class="jstage__head">
+        <p class="jstage__step num">04</p>
+        <h2 class="h2" id="s4Title" data-i18n="s4.title">Talk it through with an advisor</h2>
+      </header>
+      <p class="jstage__locked" data-locked-note="4" data-i18n="s4.locked">Book a free call with an advisor who speaks your language, after you've chosen a plan.</p>
+      <div class="advisor" id="advisor" hidden>
+        <p class="lede" data-i18n="s4.lede">A free 30-minute call. Advisors who speak your language come first.</p>
+        <div class="adv-filters" id="advFilters"></div>
+        <div id="advList" aria-live="polite"></div>
+        <div class="adv-book" id="advBook" hidden>
+          <h3 class="bd__title" id="advBookTitle"></h3>
+          <div id="advDays"></div>
+          <div id="advTimes"></div>
+          <form class="adv-form" id="advForm" novalidate hidden></form>
+        </div>
+        <div id="advDone" hidden></div>
+        <p class="adv-buy"><span data-i18n="s4.buy_q">Rather buy online?</span> <button type="button" class="link" data-buy-open data-i18n="buy.open_short">Try the demo purchase</button></p>
+      </div>
+    </section>
+
+    <!-- ============ LIBRARY: plans, learn, claims ============ -->
+    <section class="jstage jstage--lib" id="plans" aria-labelledby="plansTitle">
+      <header class="jstage__head">
+        <p class="jstage__step" data-i18n="lib.kicker">All plans</p>
+        <h2 class="h2" id="plansTitle" data-i18n="lib.title">Every Saffron plan, in plain words</h2>
+      </header>
+      <div class="lib-tools">
+        <div class="input lib-search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <label class="sr-only" for="planSearch" data-i18n="lib.search">Search plans</label><input id="planSearch" type="search" placeholder="Search plans" data-i18n-attr="placeholder:lib.search"></div>
+        <div class="choice" id="planTypes" role="radiogroup" aria-label="Type of plan"></div>
+        <p class="hint num" id="planCount" aria-live="polite"></p>
+      </div>
+      <ul class="lib-grid" id="planCards"></ul>
+      <p class="price-note" data-i18n="footer.legal_short">Saffron Life and its plans are fictional, made for the ZENITH '26 hackathon. Not IRDAI-approved; not advice.</p>
+    </section>
+
+    <section class="jstage jstage--lib" id="learn" aria-labelledby="learnTitle">
+      <header class="jstage__head">
+        <p class="jstage__step" data-i18n="learn.kicker">Learn</p>
+        <h2 class="h2" id="learnTitle" data-i18n="learn.title">The words, explained</h2>
+        <p class="lede" data-i18n="learn.lede">Terms marked IRDAI are real Indian regulatory rules. Everything about Saffron Life is fictional.</p>
+      </header>
+      <div class="lib-tools">
+        <div class="input lib-search"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <label class="sr-only" for="glossSearch" data-i18n="learn.search">Search the glossary</label><input id="glossSearch" type="search" placeholder="Search, e.g. free-look" data-i18n-attr="placeholder:learn.placeholder"></div>
+        <p class="hint num" id="glossCount" aria-live="polite"></p>
+      </div>
+      <div class="gloss-list" id="glossList"></div>
+    </section>
+
+    <section class="jstage jstage--lib" id="claims" aria-labelledby="claimsTitle">
+      <header class="jstage__head">
+        <p class="jstage__step" data-i18n="claims.kicker">Claims</p>
+        <h2 class="h2" id="claimsTitle" data-i18n="claims.title">If the worst happens: a claims checklist</h2>
+        <p class="lede" data-i18n="claims.lede">For you to share with your nominee now, so they know what to do. Ticks stay on this device.</p>
+      </header>
+      <div class="claims">
+        <ol class="claim-steps">
+          <li><h3 data-i18n="claims.s1">Tell the insurer</h3><p data-i18n="claims.s1d">The nominee tells the insurer about the death as soon as they can, with the policy number. This is called intimation.</p></li>
+          <li><h3 data-i18n="claims.s2">Send the documents</h3><p data-i18n="claims.s2d">The insurer lists what it needs. The ones on the right are the documents insurers usually ask for.</p></li>
+          <li><h3 data-i18n="claims.s3">The insurer decides</h3><p data-i18n="claims.s3d">IRDAI rule: a death claim must be settled within 15 days of intimation, or within 45 days if it needs investigation.</p></li>
+          <li><h3 data-i18n="claims.s4">Good to know</h3><p data-i18n="claims.s4d">After 3 years a policy can’t be questioned on any ground (Section 45). Unpaid premiums have a grace period of 15 days (monthly) or 30 days (other modes), and cover continues during it.</p></li>
+        </ol>
+        <div class="claim-docs">
+          <div class="claim-docs__head"><h3 class="bd__title" data-i18n="claims.docs">Documents usually asked for</h3><p class="hint num" id="claimProgress" aria-live="polite"></p></div>
+          <ul class="claim-list" id="claimList">
+            <li><label class="check"><input type="checkbox" value="form"><span data-i18n="claims.d1">Claim form, filled in by the nominee</span></label></li>
+            <li><label class="check"><input type="checkbox" value="death"><span data-i18n="claims.d2">Death certificate from the local authority</span></label></li>
+            <li><label class="check"><input type="checkbox" value="policy"><span data-i18n="claims.d3">Policy document, or its number</span></label></li>
+            <li><label class="check"><input type="checkbox" value="id"><span data-i18n="claims.d4">Nominee’s photo ID and address proof</span></label></li>
+            <li><label class="check"><input type="checkbox" value="bank"><span data-i18n="claims.d5">Nominee’s bank details (a cancelled cheque)</span></label></li>
+            <li><label class="check"><input type="checkbox" value="medical"><span data-i18n="claims.d6">Hospital or doctor’s records, if the death followed an illness</span></label></li>
+            <li><label class="check"><input type="checkbox" value="fir"><span data-i18n="claims.d7">Police FIR and post-mortem report, if it was an accident</span></label></li>
+          </ul>
+          <p class="hint" data-i18n="claims.note">Saffron Life is fictional and has no claims record. Each real insurer sets its own list.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="site-footer__legal" data-i18n="footer.legal">Saffron Life, its plans, riders and premiums shown here come from a fictional dataset made for the ZENITH '26 hackathon. Figures are illustrative, exclude taxes and are not a quote or financial advice.</p>
+    <p class="site-footer__links">
+      <a class="link" href="#plans" data-i18n="nav.plans">Plans</a>
+      <a class="link" href="#learn" data-i18n="nav.learn">Learn</a>
+      <a class="link" href="#claims" data-i18n="nav.claims">Claims</a>
+      <button type="button" class="link" data-replay data-i18n="footer.replay">Replay intro</button>
+      <a class="link" href="?inspect" data-i18n="footer.inspect">Inspect the coin</a>
+      <button type="button" class="link" data-tour-start data-i18n="footer.tour">Take the tour</button>
+    </p>
+  </footer>
+
+  <dialog class="dialog" id="accountDialog" aria-labelledby="accountTitle">
+    <button type="button" class="dialog__close" data-close-dialog aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <div id="accountBody"></div>
+  </dialog>
+  <dialog class="dialog dialog--wide" id="buyDialog" aria-labelledby="buyTitle">
+    <button type="button" class="dialog__close" data-close-dialog aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8m0-8l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <div id="buyBody"></div>
+  </dialog>
+
+  <!-- ============ EXPLAINER MODAL ============ -->
+  <dialog class="video-modal" id="watch-story" aria-label="Watch the insure by saffron story">
+    <div class="video-modal__frame" id="storyPanel" role="tabpanel" aria-labelledby="tabExplainer">
+      <video id="storyVideo" playsinline controls preload="none" hidden src="assets/videos/explainer-20s.mp4"></video>
+      <div class="video-placeholder" id="videoPlaceholder">
+        <span class="video-placeholder__coin" aria-hidden="true"></span>
+        <p class="video-placeholder__time num">0:20</p>
+        <h3 class="video-placeholder__title" id="videoTitle">How your cover follows your life</h3>
+        <p class="video-placeholder__body">Our 20-second explainer is still being made. It will play right here as soon as it's ready. Until then, the timeline above tells the same story.</p>
+      </div>
+    </div>
+    <div class="video-tabs" role="tablist" aria-label="Choose a video">
+      <button type="button" class="video-tab" role="tab" id="tabExplainer" aria-selected="true" aria-controls="storyPanel"
+              data-video-src="assets/videos/explainer-20s.mp4">Explainer <span class="num">0:20</span></button>
+      <button type="button" class="video-tab" role="tab" id="tabPromo" aria-selected="false" aria-controls="storyPanel" tabindex="-1"
+              data-video-src="assets/videos/product-promo-15s.mp4">Product promo <span class="num">0:15</span></button>
+      <button type="button" class="video-tab" role="tab" id="tabReaction" aria-selected="false" aria-controls="storyPanel" tabindex="-1"
+              data-video-src="assets/videos/reaction-ad-15s.mp4" hidden>Reaction ad <span class="num">0:15</span></button>
+    </div>
+    <button type="button" class="video-modal__close" data-video-close aria-label="Close explainer">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </dialog>
+
+
+  <div class="preloader" id="preloader">
+
+    <!-- logo lockup: insure / by saffron -->
+    <div class="lockup" id="lockup" role="img" aria-label="insure by saffron">
+      <div class="wordmark" id="wordmark" aria-hidden="true"><span class="ch"><span class="ch__in" id="stem">ı<span class="baseline" id="baseline"></span></span></span><span class="ch"><span class="ch__in">n</span></span><span class="ch"><span class="ch__in">s</span></span><span class="ch"><span class="ch__in">u</span></span><span class="ch"><span class="ch__in">r</span></span><span class="ch"><span class="ch__in">e</span></span></div>
+      <div class="tagline" id="tagline" aria-hidden="true"><span class="tg">b</span><span class="tg">y</span><span class="tg">&nbsp;</span><span class="tg">s</span><span class="tg">a</span><span class="tg">f</span><span class="tg">f</span><span class="tg">r</span><span class="tg">o</span><span class="tg">n</span></div>
+      <span class="dot" id="dot"></span>
+    </div>
+
+  <div class="stage">
+    <div class="coin-wrap" id="coinWrap">
+      <div class="coin-shadow" id="coinShadow"></div>
+
+      <div class="coin" id="coin" role="img" aria-label="Spinning gold coin: rupee symbol on the front, heart on the back, reeded edge">
+
+        <!-- body: 16 stacked z-depth slices + 60-facet reeded edge (generated below) -->
+        <div class="coin__body" id="coinBody" style="position:absolute;inset:0;transform-style:preserve-3d"></div>
+        <div class="coin__edge" id="coinEdge"></div>
+
+        <!-- FRONT · ₹ -->
+        <div class="coin__face coin__face--front" id="faceFront">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <defs>
+              <linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0"    stop-color="#FEF08A"/>
+                <stop offset="0.32" stop-color="#FDE047"/>
+                <stop offset="0.68" stop-color="#F59E0B"/>
+                <stop offset="1"    stop-color="#C2620A"/>
+              </linearGradient>
+              <linearGradient id="gWell" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
+                <stop offset="0"    stop-color="#FDE047"/>
+                <stop offset="0.55" stop-color="#FBBF24"/>
+                <stop offset="1"    stop-color="#F59E0B"/>
+              </linearGradient>
+              <!-- inner wall of the recessed well: shadowed top-left, lit bottom-right -->
+              <linearGradient id="gWellWall" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0"    stop-color="#9A4A0A"/>
+                <stop offset="0.45" stop-color="#C2700A"/>
+                <stop offset="0.75" stop-color="#FDE68A"/>
+                <stop offset="1"    stop-color="#FFF7C2"/>
+              </linearGradient>
+              <!-- top-left catch-light on the rim -->
+              <linearGradient id="gRimLip" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0"    stop-color="#FFFBE0" stop-opacity="0.95"/>
+                <stop offset="0.38" stop-color="#FFFBE0" stop-opacity="0"/>
+                <stop offset="0.7"  stop-color="#7C2D12" stop-opacity="0"/>
+                <stop offset="1"    stop-color="#7C2D12" stop-opacity="0.35"/>
+              </linearGradient>
+              <linearGradient id="gSym" gradientUnits="userSpaceOnUse" x1="70" y1="60" x2="165" y2="185">
+                <stop offset="0"    stop-color="#FEF08A"/>
+                <stop offset="0.4"  stop-color="#FCD34D"/>
+                <stop offset="1"    stop-color="#F59E0B"/>
+              </linearGradient>
+              <clipPath id="cWell"><circle cx="120" cy="120" r="99"/></clipPath>
+              <filter id="fSoft" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.4"/>
+              </filter>
+              <filter id="fGlint" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.6"/>
+              </filter>
+
+              <!-- ₹ glyph: top bar, bowl, second bar, diagonal leg (all one fill group) -->
+              <g id="rupee">
+                <path d="M74 62 H170 L162 80 H74 Z"/>
+                <path d="M74 62 H112 C146 62 159 82 159 102 C159 124 143 143 112 143 H74 V125 H112 C131 125 141 115 141 102 C141 90 131 80 112 80 H74 Z"/>
+                <path d="M74 93 H166 L158 111 H74 Z"/>
+                <path d="M84 126 L113 126 L163 182 L134 182 Z"/>
+              </g>
+
+              <!-- ♥ glyph: plump lobes, softened point -->
+              <path id="heart" d="M120 177
+                C 112 171 66 142 66 103
+                C 66 83 81 69 100 69
+                C 110 69 116 74 120 82
+                C 124 74 130 69 140 69
+                C 159 69 174 83 174 103
+                C 174 142 128 171 120 177 Z"/>
+
+              <!-- coin blank shared by both faces -->
+              <g id="blank">
+                <circle cx="120" cy="120" r="120" fill="url(#gRim)"/>
+                <circle cx="120" cy="120" r="118.4" fill="none" stroke="#B45309" stroke-width="3.2"/>
+                <circle cx="120" cy="120" r="113" fill="none" stroke="url(#gRimLip)" stroke-width="4"/>
+                <!-- step down into the well -->
+                <circle cx="120" cy="120" r="102" fill="#B45309"/>
+                <circle cx="120" cy="120" r="99"  fill="url(#gWell)"/>
+                <g clip-path="url(#cWell)">
+                  <circle cx="122.5" cy="123.5" r="104" fill="none" stroke="#7C2D12" stroke-opacity="0.34" stroke-width="10" filter="url(#fSoft)"/>
+                </g>
+                <circle cx="120" cy="120" r="100.2" fill="none" stroke="url(#gWellWall)" stroke-width="2.4"/>
+              </g>
+            </defs>
+
+            <use href="#blank"/>
+            <!-- raised ₹: cast shadow → side wall → outline → lip → body -->
+            <use href="#rupee" transform="translate(3.5 5.5)" fill="#7C2D12" stroke="#7C2D12" stroke-width="5" stroke-linejoin="round" opacity="0.28" filter="url(#fSoft)"/>
+            <use href="#rupee" transform="translate(2.2 3)" fill="#8A3B07" stroke="#8A3B07" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#rupee" fill="#B45309" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#rupee" transform="translate(-0.9 -0.9)" fill="#FFF7C2"/>
+            <use href="#rupee" fill="url(#gSym)"/>
+          </svg>
+          <div class="coin__shade"></div>
+          <div class="coin__sheen"></div>
+        </div>
+
+        <!-- BACK · ♥ -->
+        <div class="coin__face coin__face--back" id="faceBack">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <use href="#blank"/>
+            <use href="#heart" transform="translate(3.5 5.5)" fill="#7C2D12" stroke="#7C2D12" stroke-width="5" stroke-linejoin="round" opacity="0.28" filter="url(#fSoft)"/>
+            <use href="#heart" transform="translate(2.2 3)" fill="#8A3B07" stroke="#8A3B07" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#heart" fill="#B45309" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#heart" transform="translate(-0.9 -0.9)" fill="#FFF7C2"/>
+            <use href="#heart" fill="url(#gSym)"/>
+            <ellipse cx="94" cy="91" rx="11" ry="6.5" transform="rotate(-38 94 91)" fill="#FFFDF0" opacity="0.85" filter="url(#fGlint)"/>
+          </svg>
+          <div class="coin__shade"></div>
+          <div class="coin__sheen"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /preloader -->
+
+  <div class="review">
+    <div class="review__seg" role="group" aria-label="Coin view">
+      <button class="review__btn" data-view="spin"  aria-pressed="true">Spin</button>
+      <button class="review__btn" data-view="front" aria-pressed="false">Front</button>
+      <button class="review__btn" data-view="back"  aria-pressed="false">Back</button>
+      <button class="review__btn" data-view="edge"  aria-pressed="false">Edge</button>
+    </div>
+    <p class="review__hint">Drag the coin to inspect it from any angle · <a href="./" style="color:inherit">play intro</a></p>
+  </div>
+
+  <button type="button" class="as-launcher" id="asLauncher" aria-controls="assistant" aria-expanded="false">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.25a1.5 1.5 0 0 1 1.5-1.5h7.5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H7l-2.75 2.5v-2.5a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    <span data-i18n="as.launcher">Ask Saffron</span>
+  </button>
+  <section class="assistant" id="assistant" role="dialog" aria-modal="false" aria-labelledby="asTitle" hidden>
+    <header class="as-head">
+      <h2 id="asTitle" data-i18n="as.title">Ask Saffron</h2>
+      <button type="button" class="as-icon" id="asSpeak" aria-pressed="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 6.25h2l3-2.5v8.5l-3-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.5 5.75c.7.6 1 1.4 1 2.25s-.3 1.65-1 2.25M12.25 4c1.2 1.1 1.75 2.5 1.75 4s-.55 2.9-1.75 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="sr-only" data-i18n="as.read_aloud">Read answers aloud</span>
+      </button>
+      <button type="button" class="as-icon" id="asClose">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="sr-only" data-i18n="as.close">Close the assistant</span>
+      </button>
+    </header>
+    <ol class="as-log" id="asLog" role="log" aria-live="polite" aria-relevant="additions"></ol>
+    <div class="as-suggest" id="asSuggest" role="group" aria-label="Try asking" data-i18n-attr="aria-label:as.try"></div>
+    <p class="as-caption" id="asCaption" aria-live="off" hidden></p>
+    <form class="as-form" id="asForm" novalidate>
+      <label class="sr-only" for="asInput" data-i18n="as.label">Your question</label>
+      <input id="asInput" type="text" autocomplete="off" maxlength="600" placeholder="Ask about your cover or a word" aria-describedby="asError" data-i18n-attr="placeholder:as.placeholder">
+      <button type="button" class="as-icon" id="asMic" aria-pressed="false">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="sr-only" data-i18n="as.mic">Ask by voice</span>
+      </button>
+      <button type="button" class="as-stop" id="asStop" hidden data-i18n="as.stop">Stop</button>
+      <button type="submit" class="as-send" id="asSend" data-i18n="as.send">Ask</button>
+    </form>
+    <p class="field__error as-error" id="asError" role="alert"></p>
+    <p class="as-voice-note" id="asVoiceNote" hidden data-i18n="as.voice_note">Voice isn’t available in this browser, so the assistant is text only.</p>
+  </section>
+
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/vendor/lenis.min.js"></script>
+  <script src="js/vendor/driver.js.iife.js"></script>
+  <script src="js/vendor/d3.min.js"></script>
+  <script src="js/saffron-format.js?v=16"></script>
+  <script src="js/saffron-i18n.js?v=16"></script>
+  <script src="js/saffron-api.js?v=16"></script>
+  <script src="js/saffron-form.js?v=16"></script>
+  <script src="js/saffron-ui.js?v=16"></script>
+  <script src="js/saffron-terms.js?v=22"></script>
+  <script src="js/saffron-scroll.js?v=16"></script>
+  <script src="js/saffron-app.js?v=16"></script>
+  <script src="js/saffron-cover.js?v=16"></script>
+  <script src="js/saffron-sandbox.js?v=16"></script>
+  <script src="js/saffron-whatif.js?v=16"></script>
+  <script src="js/saffron-advisor.js?v=16"></script>
+  <script src="js/saffron-library.js?v=16"></script>
+  <script src="js/saffron-account.js?v=16"></script>
+  <script src="js/saffron-parallax.js?v=16"></script>
+  <script src="js/saffron-assistant.js?v=19"></script>
+  <script src="js/saffron-tour.js?v=16"></script>
+  <script src="js/saffron-preloader.js?v=16"></script>
+  <script type="module" src="js/saffron-shield.js?v=16"></script>
+</body>
+</html>

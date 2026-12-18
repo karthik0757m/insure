@@ -1,0 +1,104 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--emerald-deep:#047857;--line:rgba(17,19,21,.12);}
+.mono{font-family:"Saffron Mono","Saffron Sans",monospace;font-variant-numeric:tabular-nums;}
+.meta{position:absolute;top:64px;font:500 28px/1 "Saffron Mono","Saffron Sans",monospace;letter-spacing:.02em;color:var(--ink-mute);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #life-bg { position:absolute; inset:0; background:var(--alabaster); }
+    #life-l { left:96px; } #life-r { right:96px; }
+    #life-head { position:absolute; left:160px; top:170px; font:600 84px/1.04 "Saffron Sans",sans-serif; letter-spacing:-0.035em; width:1000px; }
+    #life-head em { font-style:normal; color:var(--saffron-deep); }
+    #life-age { position:absolute; right:160px; top:150px; text-align:right; }
+    #life-age-k { font:500 30px/1 "Saffron Mono",monospace; color:var(--ink-mute); letter-spacing:.04em; }
+    #life-age-n { font:600 176px/1 "Saffron Mono",monospace; font-variant-numeric:tabular-nums; letter-spacing:-0.04em; margin-top:10px; }
+    #life-track { position:absolute; left:160px; top:520px; width:1600px; height:6px; background:var(--line); border-radius:3px; }
+    #life-fill { position:absolute; inset:0; background:var(--saffron); border-radius:3px; }
+    .lf-tick { position:absolute; top:26px; width:2px; height:14px; background:rgba(17,19,21,.28); }
+    .lf-tick span { position:absolute; top:24px; left:-40px; width:80px; text-align:center; font:500 28px/1 "Saffron Mono",monospace; color:var(--ink-mute); font-variant-numeric:tabular-nums; }
+    .lf-pin { position:absolute; top:-11px; width:28px; height:28px; margin-left:-14px; border-radius:50%; background:var(--paper); border:4px solid rgba(17,19,21,.25); }
+    .lf-pin i { position:absolute; inset:-4px; border-radius:50%; background:var(--emerald); opacity:0; }
+    #life-head-dot { position:absolute; top:-19px; left:-22px; width:44px; height:44px; border-radius:50%; background:var(--ink); border:8px solid var(--saffron); }
+    .lf-card { position:absolute; top:640px; width:560px; padding:34px 38px 36px; background:var(--paper); border:2px solid var(--line); border-radius:22px; }
+    .lf-card .k { display:flex; align-items:center; gap:14px; font:500 28px/1 "Saffron Mono",monospace; color:var(--ink-mute); letter-spacing:.03em; }
+    .lf-card .chk { width:34px; height:34px; border-radius:50%; background:rgba(17,19,21,.1); display:flex; align-items:center; justify-content:center; }
+    .lf-card .chk svg { width:20px; height:20px; }
+    .lf-card h3 { font:600 44px/1.1 "Saffron Sans",sans-serif; letter-spacing:-0.02em; margin-top:22px; }
+    .lf-card .amt { font:600 72px/1 "Saffron Mono","Saffron Sans",monospace; font-variant-numeric:tabular-nums; letter-spacing:-0.03em; margin-top:18px; color:var(--ink); }
+    .lf-card .chk-on { position:absolute; }
+    #life-c1 { left:316.2px; }
+    #life-c2 { left:964.9000000000001px; }
+    #life-end { position:absolute; left:1480px; top:300px; width:280px; text-align:right; font:500 28px/1.3 "Saffron Mono",monospace; color:var(--ink-mute); }
+
+  </style>
+  <div id="root" data-composition-id="life" data-width="1920" data-height="1080">
+
+    <div id="life-bg"></div>
+    <p class="meta" id="life-l">02 — Your timeline</p>
+    <p class="meta" id="life-r">Sample family · Hyderabad</p>
+    <h2 id="life-head">Your cover <em>follows</em><br>your life.</h2>
+    <div id="life-age"><p id="life-age-k">AGE</p><p id="life-age-n">28</p></div>
+    <div id="life-track" data-layout-allow-overflow>
+      <div id="life-fill"></div>
+      <div class="lf-tick" style="left:0.0px"><span>28</span></div><div class="lf-tick" style="left:86.5px"><span>30</span></div><div class="lf-tick" style="left:302.7px"><span>35</span></div><div class="lf-tick" style="left:518.9px"><span>40</span></div><div class="lf-tick" style="left:735.1px"><span>45</span></div><div class="lf-tick" style="left:951.4px"><span>50</span></div><div class="lf-tick" style="left:1167.6px"><span>55</span></div><div class="lf-tick" style="left:1383.8px"><span>60</span></div><div class="lf-tick" style="left:1600.0px"><span>65</span></div>
+      <div class="lf-pin" id="life-p1" style="left:216.2px"><i></i></div>
+      <div class="lf-pin" id="life-p2" style="left:864.9px"><i></i></div>
+      <div id="life-head-dot"></div>
+    </div>
+      <div class="lf-card" id="life-c1">
+        <div class="k"><span class="chk" id="life-chk1"><svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>AGE 33 · MILESTONE</span></div>
+        <h3>Home Loan Covered</h3>
+        <p class="amt">₹85L</p>
+      </div>
+      <div class="lf-card" id="life-c2">
+        <div class="k"><span class="chk" id="life-chk2"><svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>AGE 48 · MILESTONE</span></div>
+        <h3>Child's University Secured</h3>
+        <p class="amt">₹40L</p>
+      </div>
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    const T0 = 0.55, TD = 4.1, A0 = 28, A1 = 65;
+    const tAt = (age) => T0 + (age - A0) / (A1 - A0) * TD;
+    tl.fromTo("#life-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.05);
+    tl.fromTo("#life-age", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, 0.15);
+    tl.fromTo(["#life-l","#life-r"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.1);
+    tl.fromTo("#life-track", { opacity: 0, scaleX: 0.92, transformOrigin: "0% 50%" }, { opacity: 1, scaleX: 1, duration: 0.5, ease: "expo.out" }, 0.2);
+    tl.fromTo(".lf-card", { opacity: 0.22, y: 16 }, { opacity: 0.22, y: 16, duration: 0.01 }, 0);
+    tl.fromTo(".lf-card", { filter: "grayscale(1)" }, { filter: "grayscale(1)", duration: 0.01 }, 0);
+    // the scrub: progress is constant speed on purpose
+    tl.fromTo("#life-fill", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: TD, ease: "none" }, T0);
+    tl.fromTo("#life-head-dot", { x: 0 }, { x: 1600, duration: TD, ease: "none" }, T0);
+    const age = { v: A0 };
+    const ageEl = document.querySelector("#life-age-n");
+    tl.fromTo(age, { v: A0 }, { v: A1, duration: TD, ease: "none", onUpdate: () => { ageEl.textContent = Math.round(age.v); } }, T0);
+    // milestones light up as the scrubber passes them
+    [[1, 33], [2, 48]].forEach(([i, a]) => {
+      const t = tAt(a);
+      tl.to("#life-p" + i + " i", { opacity: 1, duration: 0.12 }, t);
+      tl.fromTo("#life-p" + i, { scale: 1 }, { scale: 1.35, duration: 0.12, ease: "power2.out", yoyo: true, repeat: 1 }, t);
+      tl.to("#life-c" + i, { opacity: 1, y: 0, filter: "grayscale(0)", borderColor: "#10B981", duration: 0.5, ease: "expo.out" }, t);
+      tl.to("#life-chk" + i, { backgroundColor: "#10B981", duration: 0.2 }, t);
+    });
+    tl.to("#life-age-n", { color: "#C2410C", duration: 0.25 }, T0 + TD);
+    // exit: everything but the track end clears for the flood
+    tl.to(["#life-head", ".lf-card", "#life-age", "#life-l", "#life-r"], { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power3.in", stagger: 0.03 }, 5.55);
+
+    window.__timelines["life"] = tl;
+  </script>
+</template>

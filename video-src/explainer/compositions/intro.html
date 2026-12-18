@@ -1,0 +1,86 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--emerald-deep:#047857;--line:rgba(17,19,21,.12);}
+.mono{font-family:"Saffron Mono","Saffron Sans",monospace;font-variant-numeric:tabular-nums;}
+.meta{position:absolute;top:64px;font:500 28px/1 "Saffron Mono","Saffron Sans",monospace;letter-spacing:.02em;color:var(--ink-mute);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #intro-bg { position:absolute; inset:0; background:var(--alabaster); }
+    #intro-l { left:96px; } #intro-r { right:96px; }
+    #intro-stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+    #intro-lockup { display:flex; align-items:center; gap:56px; }
+    #intro-coinbox { position:relative; width:200px; height:200px; flex:none; }
+    #intro-ring { position:absolute; inset:0; border-radius:50%; border:6px solid var(--saffron); opacity:0; }
+    #intro-coin { position:absolute; inset:0; }
+    #intro-coin img { position:absolute; inset:0; width:100%; height:100%; }
+    #intro-text { width:700px; }
+    #intro-word { display:flex; font:700 216px/0.9 "Saffron Sans",sans-serif; letter-spacing:-0.045em; overflow:hidden; padding-bottom:18px; }
+    #intro-word span { display:block; }
+    #intro-tag { display:flex; margin-top:6px; padding-left:10px; font:300 56px/1 "Saffron Sans",sans-serif; letter-spacing:0.2em; color:var(--ink-soft); }
+    #intro-tag span { display:block; white-space:pre; }
+    #intro-rule { width:700px; height:4px; margin-top:34px; background:var(--saffron); }
+
+  </style>
+  <div id="root" data-composition-id="intro" data-width="1920" data-height="1080">
+
+    <div id="intro-bg"></div>
+    <p class="meta" id="intro-l">01 — insure by saffron</p>
+    <p class="meta" id="intro-r">Life cover you can see</p>
+    <div id="intro-stage">
+      <div id="intro-lockup">
+        <div id="intro-coinbox">
+          <div id="intro-ring"></div>
+          <div id="intro-coin">
+            <img id="intro-front" src="assets/coin-front.svg" alt="">
+            <img id="intro-back" src="assets/coin-back.svg" alt="">
+          </div>
+        </div>
+        <div id="intro-text">
+          <div id="intro-word" data-layout-allow-overflow><span class="iw">i</span><span class="iw">n</span><span class="iw">s</span><span class="iw">u</span><span class="iw">r</span><span class="iw">e</span></div>
+          <div id="intro-tag"><span class="it">b</span><span class="it">y</span><span class="it"> </span><span class="it">s</span><span class="it">a</span><span class="it">f</span><span class="it">f</span><span class="it">r</span><span class="it">o</span><span class="it">n</span></div>
+          <div id="intro-rule"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // coin: big at frame centre, spins in, lands on the rupee face
+    // lockup = 200 coin + 56 gap + 700 text = 956 wide -> coin centre sits 378px left of frame centre
+    tl.fromTo("#intro-coinbox", { x: 378, y: -30, scale: 0.9, opacity: 0.5 }, { x: 378, y: 0, scale: 1.7, opacity: 1, duration: 0.7, ease: "expo.out" }, 0);
+    // flip: front -> heart -> front (scaleX through the edge)
+    tl.fromTo("#intro-front", { scaleX: 1 }, { scaleX: 0, duration: 0.16, ease: "power2.in" }, 0.25);
+    tl.fromTo("#intro-back", { scaleX: 0 }, { scaleX: 1, duration: 0.16, ease: "power2.out" }, 0.41);
+    tl.to("#intro-back", { scaleX: 0, duration: 0.16, ease: "power2.in" }, 0.72);
+    tl.to("#intro-front", { scaleX: 1, duration: 0.2, ease: "power2.out" }, 0.88);
+    // the gold pulse: one beat, coin swells and a saffron ring leaves it
+    tl.fromTo("#intro-coin", { scale: 1 }, { scale: 1.08, duration: 0.12, ease: "power2.out", yoyo: true, repeat: 1 }, 1.12);
+    tl.fromTo("#intro-ring", { opacity: 0.9, scale: 1 }, { opacity: 0, scale: 1.75, duration: 0.6, ease: "power2.out" }, 1.12);
+    // coin travels into the lockup
+    tl.to("#intro-coinbox", { x: 0, scale: 1, duration: 0.6, ease: "power3.inOut" }, 1.5);
+    // wordmark letters rise, tagline follows
+    tl.fromTo(".iw", { yPercent: 110 }, { yPercent: 0, duration: 0.55, ease: "expo.out", stagger: 0.04 }, 1.72);
+    tl.fromTo(".it", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out", stagger: 0.033 }, 2.05);
+    tl.fromTo("#intro-rule", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.6, ease: "expo.out" }, 2.3);
+    
+    // leave clean: whole stage blurs up and out
+    tl.to("#intro-stage", { opacity: 0, y: -40, filter: "blur(10px)", duration: 0.28, ease: "power3.in" }, 3.68);
+    tl.to(["#intro-l","#intro-r"], { opacity: 0, duration: 0.2 }, 3.72);
+
+    window.__timelines["intro"] = tl;
+  </script>
+</template>

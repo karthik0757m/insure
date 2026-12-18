@@ -1,0 +1,96 @@
+{
+ "age_above_max_entry": {
+  "example": "Saffron Nanhika Child Plan can be bought only up to age 50.",
+  "params": [
+   "max",
+   "product"
+  ]
+ },
+ "age_below_min_entry": {
+  "example": "Saffron Amarvel Guaranteed starts at age 30.",
+  "params": [
+   "min",
+   "product"
+  ]
+ },
+ "already_covered": {
+  "example": "Your savings and existing cover already meet your family's needs. No new cover is needed today.",
+  "params": []
+ },
+ "capped_by_rules": {
+  "example": "Your family needs ₹2,55,00,000, but Saffron can add at most ₹1,97,00,000 for you. An advisor can help with the rest.",
+  "params": [
+   "cover",
+   "need"
+  ]
+ },
+ "child_plan_needs_child": {
+  "example": "Saffron Nanhika Child Plan is for parents of a child aged 0 to 15.",
+  "params": [
+   "max",
+   "min",
+   "product"
+  ]
+ },
+ "income_below_min": {
+  "example": "Saffron Amarvel Guaranteed needs a yearly income of at least ₹5,00,000.",
+  "params": [
+   "min",
+   "product"
+  ]
+ },
+ "non_earner_not_allowed": {
+  "example": "Saffron Kesaro Loan Cover needs your own income.",
+  "params": [
+   "product"
+  ]
+ },
+ "not_for_nri": {
+  "example": "Saffron Kesaro Mini isn't sold to non-resident Indians.",
+  "params": [
+   "product"
+  ]
+ },
+ "raised_to_plan_minimum": {
+  "example": "Your gap is ₹8,97,920; the smallest cover Saffron Kesaro Term sells is ₹25,00,000.",
+  "params": [
+   "gap",
+   "min"
+  ]
+ },
+ "term_not_offered": {
+  "example": "Saffron Kesaro Term policy terms: Any whole number of years from 10 to 40.",
+  "params": [
+   "product",
+   "rule"
+  ]
+ },
+ "term_past_max_maturity": {
+  "example": "Cover must end by age 85; age 32 + 99 years goes past it.",
+  "params": [
+   "longest",
+   "max_maturity_age"
+  ]
+ },
+ "ulip_multiple": {
+  "example": "Cover multiple set to 10× (allowed at this age: 10, 15, 20).",
+  "params": [
+   "allowed"
+  ]
+ },
+ "ulip_premium_above_max": {
+  "example": "Premium lowered to the ₹25,00,000 yearly maximum.",
+  "params": [
+   "asked",
+   "max"
+  ]
+ },
+ "ulip_premium_below_min": {
+  "example": "Premium raised to the ₹24,000 yearly minimum for Saffron Varnex Wealth.",
+  "params": [
+   "asked",
+   "min",
+   "product"
+  ]
+ }
+}

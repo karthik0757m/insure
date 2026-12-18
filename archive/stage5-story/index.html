@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>insure by saffron — see how your family stays protected</title>
+  <meta name="description" content="Drag through your life and watch your cover follow your home loan, your children's education and the years your family relies on you.">
+  <meta name="theme-color" content="#F7F5F0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%23F59E0B%27 stroke=%27%23B45309%27 stroke-width=%272%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27%23FDE047%27/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/poppins-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="js/vendor/driver.css">
+  <link rel="stylesheet" href="js/vendor/lenis.css">
+  <link rel="stylesheet" href="css/saffron-theme.css?v=5">
+</head>
+<body class="is-preloading">
+
+  <a class="skip-link" href="#plan">Skip to your plan</a>
+
+  <header class="site-header" id="siteHeader">
+    <a class="logo-slot" id="logoSlot" href="#top" aria-label="insure by saffron, back to top"></a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#story">The story</a>
+      <a href="#plan">Your plan</a>
+      <a href="#watch-story" data-video-open>Watch</a>
+    </nav>
+    <div class="site-actions" id="siteActions">
+      <button class="pill-btn" type="button" id="guideMe" data-tour-start>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 6.3a1.7 1.7 0 0 1 3.2.8c0 1.1-1.6 1.4-1.6 2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".9" fill="currentColor"/></svg>
+        Guide me
+      </button>
+      <a class="btn btn--primary btn--sm" href="#plan">Get my number</a>
+    </div>
+  </header>
+
+  <main class="landing" id="top">
+
+    <!-- ============ STORY · full-bleed cinematic canvas, four acts over 400vh ============ -->
+    <section class="cinema" id="story" data-act="1" aria-labelledby="storyTitle">
+      <div class="cinema__stage" id="cinemaStage">
+        <!-- CSS 3D diorama: a perspective camera flies through four acts; geometry and motion in saffron-cinema.js -->
+        <div class="world" aria-hidden="true">
+          <div class="world__sky"></div>
+          <div class="world__sun"></div>
+          <div class="world__glow"></div>
+          <div class="world__rig" id="worldRig">
+            <div class="floor" id="worldFloor"><div class="fx-ring" id="fxRing"><span></span></div></div>
+
+            <!-- Act I: the home portal (slabs are stacked by JS to extrude it) -->
+            <div class="obj portal" id="objPortal" data-z="-900">
+              <div class="portal__light"></div>
+            </div>
+
+            <!-- Act II: milestone monoliths -->
+            <div class="obj mono" id="objHome" data-z="-1900" data-x="-1">
+              <div class="mono__body">
+                <div class="mono__face mono__front">
+                  <svg viewBox="0 0 24 24" class="mono__icon"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>
+                  <p class="mono__label">Home keys</p>
+                  <p class="mono__value num">loan paid off at age <span data-saffron-output="goal-age-home"></span></p>
+                </div>
+                <div class="mono__face mono__side"></div>
+                <div class="mono__face mono__top"></div>
+              </div>
+            </div>
+            <div class="obj mono" id="objUni" data-z="-2400" data-x="1">
+              <div class="mono__body">
+                <div class="mono__face mono__front">
+                  <svg viewBox="0 0 24 24" class="mono__icon"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg>
+                  <p class="mono__label">University</p>
+                  <p class="mono__value num">first term at age <span data-saffron-output="goal-age-university"></span></p>
+                </div>
+                <div class="mono__face mono__side"></div>
+                <div class="mono__face mono__top"></div>
+              </div>
+            </div>
+            <div class="obj mono" id="objFamily" data-z="-2900" data-x="-1">
+              <div class="mono__body">
+                <div class="mono__face mono__front">
+                  <svg viewBox="0 0 24 24" class="mono__icon"><path d="M12 21s-7-3.5-7-10V5l7-3 7 3v6c0 6.5-7 10-7 10z"/><path d="M12 15.5s-3-1.8-3-4a1.7 1.7 0 0 1 3-1 1.7 1.7 0 0 1 3 1c0 2.2-3 4-3 4z"/></svg>
+                  <p class="mono__label">Family security</p>
+                  <p class="mono__value num"><span data-saffron-output="cover" data-saffron-format="inr-short"></span> cover</p>
+                </div>
+                <div class="mono__face mono__side"></div>
+                <div class="mono__face mono__top"></div>
+              </div>
+            </div>
+
+            <!-- Act III: the shield canopy (strips are fanned out by JS) -->
+            <div class="obj canopy" id="objCanopy" data-z="-4300"></div>
+
+            <!-- Act IV: the brushed-gold Rupee / Heart emblem -->
+            <div class="obj emblem" id="objEmblem" data-z="-5550">
+              <div class="emblem__spin" id="emblemSpin">
+                <div class="emblem__face emblem__front"><span>₹</span></div>
+                <div class="emblem__face emblem__back"><svg viewBox="0 0 24 24"><path d="M12 20.5C6 16.6 2.5 13.3 2.5 9.2 2.5 6.4 4.7 4.3 7.4 4.3c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 2.7 0 4.9 2.1 4.9 4.9 0 4.1-3.5 7.4-9.5 11.3z"/></svg></div>
+              </div>
+            </div>
+
+            <div class="motes" id="worldMotes"></div>
+          </div>
+          <div class="world__rain"></div>
+          <div class="world__flash" id="fxFlash"></div>
+          <div class="world__scrim"></div>
+          <div class="world__grain"></div>
+          <div class="world__vignette"></div>
+        </div>
+        <nav class="cinema__acts" aria-label="Story acts">
+          <a href="#act-1" class="num" data-act-link="1"><span>01</span> Your people</a>
+          <a href="#act-2" class="num" data-act-link="2"><span>02</span> Milestones</a>
+          <a href="#act-3" class="num" data-act-link="3"><span>03</span> The shield</a>
+          <a href="#act-4" class="num" data-act-link="4"><span>04</span> Kesaro Return</a>
+        </nav>
+      </div>
+
+      <div class="cinema__beats">
+        <header class="beat" id="act-1" data-beat="1">
+          <div class="beat__inner">
+            <p class="kicker">Life cover you can see</p>
+            <h1 class="display" id="storyTitle">A plan that grows around the people you love</h1>
+            <p class="lede">Scroll through four moments of a life. Tap what's true for you, and your cover takes shape in the plan below.</p>
+            <div class="beat__pills">
+              <button type="button" class="story-pill" data-cinema-action="family" aria-pressed="false"><i aria-hidden="true"></i>Add parents &amp; partner</button>
+            </div>
+            <p class="beat__fact">You look after <b data-saffron-output="household-label"></b>. To stay on track they'd need about <b class="num" data-saffron-output="need" data-saffron-format="inr-short"></b>.</p>
+            <div class="beat__actions">
+              <a class="btn btn--primary" href="#act-2">Start the story</a>
+              <a class="btn btn--quiet" href="#watch-story" data-video-open>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 6.6v6.8l5.4-3.4z" fill="currentColor"/></svg>
+                Watch the 20s story
+              </a>
+            </div>
+            <p class="hint">Starts from a sample family: Arjun, 32, Hyderabad, earning <span class="num">₹18 L</span> a year.</p>
+          </div>
+        </header>
+
+        <article class="beat" id="act-2" data-beat="2" aria-labelledby="act2Title">
+          <div class="beat__inner">
+            <p class="beat__num num">02</p>
+            <h2 class="beat__title" id="act2Title">Big milestones</h2>
+            <p class="beat__body">Keys to a home. A first day at university. Each milestone is something your cover has to carry until it's paid for.</p>
+            <div class="beat__pills">
+              <button type="button" class="story-pill" data-saffron-goal="home" data-cinema-pulse="milestone" aria-pressed="true"><i aria-hidden="true"></i>Home keys</button>
+              <button type="button" class="story-pill" data-saffron-goal="university" data-cinema-pulse="milestone" aria-pressed="true"><i aria-hidden="true"></i>University</button>
+            </div>
+            <p class="beat__fact">Your cover runs until <b class="num" data-saffron-output="cover-until"></b>, and your family's need is <b class="num" data-saffron-output="need" data-saffron-format="inr-short"></b>.</p>
+          </div>
+        </article>
+
+        <article class="beat beat--night" id="act-3" data-beat="3" aria-labelledby="act3Title">
+          <div class="beat__inner">
+            <p class="beat__num num">03</p>
+            <h2 class="beat__title" id="act3Title">The saffron shield</h2>
+            <p class="beat__body">Nobody plans for a rainy day, which is exactly why it helps to. If your income stopped, this is what opens over your family.</p>
+            <div class="beat__pills">
+              <button type="button" class="story-pill" data-cinema-action="rainy" data-cinema-pulse="shield" aria-pressed="false"><i aria-hidden="true"></i>Test rainy&#8209;day shield</button>
+            </div>
+            <p class="beat__fact"><b class="num" data-cinema-out="payout"></b> opens for your family at once, cover and existing policies together.</p>
+            <p class="beat__note">Adds the Critical Illness rider to your plan below. It pays out if an illness pauses your income.</p>
+          </div>
+        </article>
+
+        <article class="beat" id="act-4" data-beat="4" aria-labelledby="act4Title">
+          <div class="beat__inner">
+            <p class="beat__num num">04</p>
+            <h2 class="beat__title" id="act4Title">Kesaro Return: every base rupee back</h2>
+            <p class="beat__body">And if the rainy day never comes? Outlive the plan and every rupee of base premium comes home to you.</p>
+            <div class="beat__pills">
+              <button type="button" class="story-pill" data-cinema-action="kesaro" data-cinema-pulse="kesaro" aria-pressed="false"><i aria-hidden="true"></i>Preview Kesaro Return</button>
+            </div>
+            <p class="beat__fact" data-saffron-when="refund"><b class="num" data-saffron-output="base" data-saffron-format="month"></b> for <b class="num" data-saffron-output="term"></b>, then <b class="num" data-saffron-output="refund" data-saffron-format="inr-short"></b> back at <b class="num">age <span data-saffron-output="refund-age"></span></b>.</p>
+            <p class="beat__fact" data-saffron-when="no-refund" hidden>Pure term costs less each month and pays nothing back if you outlive it. Preview Kesaro Return to see the refund.</p>
+            <div class="beat__actions">
+              <a class="btn btn--primary" href="#plan">See my plan</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ PLANNER · the story, in numbers ============ -->
+    <section class="planner" id="plan" aria-labelledby="planTitle">
+      <header class="planner__head">
+        <div>
+          <p class="kicker">Your plan, from your story</p>
+          <h2 class="h2" id="planTitle">Here's your story in numbers</h2>
+        </div>
+        <div class="speak" id="speakToggle" role="group" aria-label="How we word things">
+          <button type="button" data-speak="human" aria-pressed="true">Plain human</button>
+          <span class="speak__swap" aria-hidden="true">⇄</span>
+          <button type="button" data-speak="bank" aria-pressed="false">Bank speak</button>
+        </div>
+      </header>
+
+      <div class="calc" id="storyCalc">
+        <p class="calc__sentence">
+          <span data-speak-bank="Life assured aged">I'm</span>
+          <span class="inline-field"><select data-saffron-input="age" class="num" aria-label="Your age" id="calcAge"></select></span>
+          <span data-speak-bank="with an annual income of">and I earn</span>
+          <span class="inline-field"><select data-saffron-input="income" class="num" aria-label="What you earn a year" id="calcIncome"></select></span><span data-speak-bank=".">&nbsp;a year.</span>
+          <span data-speak-bank="Dependants:">I look after</span>
+          <span class="calc__who">
+            <button type="button" class="who-chip" data-saffron-household="partner"><span data-speak-bank="Spouse">My partner</span></button>
+            <span class="who-chip who-chip--kids">
+              <button type="button" class="who-chip__step" data-saffron-step="kids" data-saffron-delta="-1" aria-label="One child fewer">−</button>
+              <span class="num" data-saffron-output="kids-count"></span>
+              <span data-kids-noun>kids</span>
+              <button type="button" class="who-chip__step" data-saffron-step="kids" data-saffron-delta="1" aria-label="One more child">+</button>
+            </span>
+            <button type="button" class="who-chip" data-saffron-household="parents"><span data-speak-bank="Parent">A parent</span></button>
+          </span>
+          <span data-speak-bank="Plan:">and I'd like</span>
+          <span class="inline-field"><select data-saffron-input="plan" aria-label="Plan type" id="calcPlan">
+            <option value="return" data-speak-bank="Kesaro Return (ROP)">premium back</option>
+            <option value="term" data-speak-bank="Kesaro Term (pure risk)">pure term</option>
+          </select></span>
+        </p>
+        <p class="calc__summary">
+          <span data-speak-bank="Net needs shortfall">Your family needs</span>
+          <b class="num" data-saffron-output="gap" data-saffron-format="inr-short"></b>
+          <span data-saffron-when="gap"><span data-speak-bank="over existing sum assured of">on top of the</span> <b class="num" data-saffron-output="existing" data-saffron-format="inr-short"></b> <span data-speak-bank="(employer group cover).">you already have.</span></span>
+          <span data-saffron-when="covered" hidden data-speak-bank="No shortfall: existing cover meets needs.">You're already well covered.</span>
+          <span class="calc__source" data-saffron-source>Illustrative figures</span>
+        </p>
+      </div>
+
+      <div class="planner__grid">
+        <div class="planner__chart">
+          <div class="chart-wrap" id="tourChart">
+            <div class="chart" id="protectionChart" role="img" aria-label="Chart of your cover and your family's need from today to age 85"></div>
+            <label class="scrub" id="tourScrub">
+              <span class="sr-only">Move through your life, by age</span>
+              <input type="range" data-saffron-scrub min="32" max="85" step="1" value="32">
+            </label>
+            <ul class="legend" aria-hidden="true">
+              <li><i class="key key--cover"></i><span data-speak-bank="Sum assured in force">Cover in force</span></li>
+              <li><i class="key key--need"></i><span data-speak-bank="Human life value need">What your family would need</span></li>
+              <li><i class="key key--loan"></i><span data-speak-bank="Outstanding principal">Loan still owed</span></li>
+              <li class="legend__extra"><i class="key key--extra"></i><span data-speak-bank="Rider sum assured">Extra from riders</span></li>
+            </ul>
+          </div>
+
+          <aside class="at-age" aria-live="polite">
+            <p class="at-age__head">At <b class="num">age <span data-saffron-at="age" data-saffron-format="int"></span></b> <span class="num">· <span data-saffron-at="year"></span></span></p>
+            <dl class="at-age__list">
+              <div><dt data-speak-bank="Sum assured in force">Cover in force</dt><dd class="num" data-saffron-at="cover" data-saffron-format="inr-short"></dd></div>
+              <div><dt data-speak-bank="HLV need">Family would need</dt><dd class="num" data-saffron-at="need" data-saffron-format="inr-short"></dd></div>
+              <div><dt data-speak-bank="Outstanding liabilities">Loan still owed</dt><dd class="num" data-saffron-at="liabilities" data-saffron-format="inr-short"></dd></div>
+              <div><dt data-speak-bank="Financial dependants">People relying on you</dt><dd class="num" data-saffron-at="dependents" data-saffron-format="int"></dd></div>
+            </dl>
+            <div class="milestone" data-saffron-milestone>
+              <p class="milestone__when num" data-m="when"></p>
+              <p class="milestone__title" data-m="title"></p>
+              <p class="milestone__detail" data-m="detail"></p>
+            </div>
+          </aside>
+        </div>
+
+        <aside class="policy" id="policyCard" aria-labelledby="policyName">
+          <div class="policy__card" id="policyDrop">
+            <div class="policy__top">
+              <span class="policy__brand">insure <small>by saffron</small></span>
+              <span class="policy__plan" id="policyName" data-saffron-output="plan"></span>
+            </div>
+            <p class="policy__label" data-speak-bank="Base sum assured">Cover for your family</p>
+            <p class="policy__cover num" data-saffron-output="cover" data-saffron-format="inr-short"></p>
+            <ul class="policy__layers" aria-label="Riders on this policy">
+              <li class="layer" data-layer="RDR-GRH8AS" hidden><span data-speak-bank="CI rider · 20 listed illnesses">Critical illness</span><span class="num" data-saffron-rider-price="RDR-GRH8AS"></span></li>
+              <li class="layer" data-layer="RDR-LUR23D" hidden><span data-speak-bank="ADB rider">Accidental shield</span><span class="num" data-saffron-rider-price="RDR-LUR23D"></span></li>
+              <li class="layer layer--built-in"><span data-speak-bank="TI benefit (built in)">Terminal illness, built in</span><span class="num">Included</span></li>
+            </ul>
+            <div class="policy__foot">
+              <div>
+                <p class="policy__label" data-speak-bank="Modal premium (monthly)">Each month</p>
+                <p class="policy__premium num" data-saffron-output="premium" data-saffron-format="inr"></p>
+              </div>
+              <div>
+                <p class="policy__label" data-speak-bank="Policy term">For</p>
+                <p class="policy__term num" data-saffron-output="term"></p>
+              </div>
+            </div>
+            <p class="policy__refund" data-saffron-when="refund">
+              <span class="policy__refund-dot" aria-hidden="true"></span>
+              <span data-speak-bank="Return of premium at maturity:">100% base premiums back:</span>
+              <b class="num" data-saffron-output="refund" data-saffron-format="inr-short"></b>
+              <span>at <span class="num">age <span data-saffron-output="refund-age"></span></span></span>
+            </p>
+          </div>
+
+          <p class="policy__snap-label">Snap on extra protection</p>
+          <div class="policy__chips">
+            <button type="button" class="snap-chip" data-saffron-rider="RDR-GRH8AS" aria-pressed="false">
+              <span class="snap-chip__name" data-speak-bank="CI rider">Critical illness</span>
+              <span class="snap-chip__what" data-speak-bank="Lump sum on first diagnosis of a listed critical illness">Pays out if you're diagnosed with a serious illness</span>
+              <span class="snap-chip__price num" data-saffron-rider-price="RDR-GRH8AS"></span>
+            </button>
+            <button type="button" class="snap-chip" data-saffron-rider="RDR-LUR23D" aria-pressed="false">
+              <span class="snap-chip__name" data-speak-bank="ADB rider">Accidental shield</span>
+              <span class="snap-chip__what" data-speak-bank="Additional sum assured on accidental death">Pays extra if an accident takes you</span>
+              <span class="snap-chip__price num" data-saffron-rider-price="RDR-LUR23D"></span>
+            </button>
+          </div>
+          <p class="notes" data-saffron-notes hidden></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ CLOSING ============ -->
+    <section class="closing" id="start" aria-labelledby="closingTitle">
+      <h2 class="h2" id="closingTitle">Your number, in about two minutes</h2>
+      <p class="lede">Answer seven questions and we'll show your family's gap, the plans you qualify for and an advisor who speaks your language.</p>
+      <div class="closing__actions">
+        <!-- TODO: MERGE REVO LOGIC HERE — point these at revo's routes: /plan/story and /advisors -->
+        <a class="btn btn--primary btn--lg" href="#plan" data-revo-href="/plan/story">Start my plan</a>
+        <a class="btn btn--quiet" href="#plan" data-revo-href="/advisors">Talk to an advisor</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="site-footer__legal">Saffron Life, its plans, riders and premiums shown here come from a fictional dataset made for the ZENITH '26 hackathon. Figures are illustrative, exclude taxes and are not a quote or financial advice.</p>
+    <p class="site-footer__links">
+      <button type="button" class="link" data-replay>Replay intro</button>
+      <a class="link" href="?inspect">Inspect the coin</a>
+      <button type="button" class="link" data-tour-start>Take the tour</button>
+    </p>
+  </footer>
+
+  <!-- ============ EXPLAINER MODAL ============ -->
+  <dialog class="video-modal" id="watch-story" aria-label="Watch the insure by saffron story">
+    <div class="video-modal__frame" id="storyPanel" role="tabpanel" aria-labelledby="tabExplainer">
+      <video id="storyVideo" playsinline controls preload="none" hidden src="assets/videos/explainer-20s.mp4"></video>
+      <div class="video-placeholder" id="videoPlaceholder">
+        <span class="video-placeholder__coin" aria-hidden="true"></span>
+        <p class="video-placeholder__time num">0:20</p>
+        <h3 class="video-placeholder__title" id="videoTitle">How your cover follows your life</h3>
+        <p class="video-placeholder__body">Our 20-second explainer is still being made. It will play right here as soon as it's ready. Until then, the timeline above tells the same story.</p>
+      </div>
+    </div>
+    <div class="video-tabs" role="tablist" aria-label="Choose a video">
+      <button type="button" class="video-tab" role="tab" id="tabExplainer" aria-selected="true" aria-controls="storyPanel"
+              data-video-src="assets/videos/explainer-20s.mp4">Explainer <span class="num">0:20</span></button>
+      <button type="button" class="video-tab" role="tab" id="tabPromo" aria-selected="false" aria-controls="storyPanel" tabindex="-1"
+              data-video-src="assets/videos/product-promo-15s.mp4">Product promo <span class="num">0:15</span></button>
+      <button type="button" class="video-tab" role="tab" id="tabReaction" aria-selected="false" aria-controls="storyPanel" tabindex="-1"
+              data-video-src="assets/videos/reaction-ad-15s.mp4" hidden>Reaction ad <span class="num">0:15</span></button>
+    </div>
+    <button type="button" class="video-modal__close" data-video-close aria-label="Close explainer">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </dialog>
+
+
+  <div class="preloader" id="preloader">
+
+    <!-- logo lockup: insure / by saffron -->
+    <div class="lockup" id="lockup" role="img" aria-label="insure by saffron">
+      <div class="wordmark" id="wordmark" aria-hidden="true"><span class="ch"><span class="ch__in" id="stem">ı<span class="baseline" id="baseline"></span></span></span><span class="ch"><span class="ch__in">n</span></span><span class="ch"><span class="ch__in">s</span></span><span class="ch"><span class="ch__in">u</span></span><span class="ch"><span class="ch__in">r</span></span><span class="ch"><span class="ch__in">e</span></span></div>
+      <div class="tagline" id="tagline" aria-hidden="true"><span class="tg">b</span><span class="tg">y</span><span class="tg">&nbsp;</span><span class="tg">s</span><span class="tg">a</span><span class="tg">f</span><span class="tg">f</span><span class="tg">r</span><span class="tg">o</span><span class="tg">n</span></div>
+      <span class="dot" id="dot"></span>
+    </div>
+
+  <div class="stage">
+    <div class="coin-wrap" id="coinWrap">
+      <div class="coin-shadow" id="coinShadow"></div>
+
+      <div class="coin" id="coin" role="img" aria-label="Spinning gold coin: rupee symbol on the front, heart on the back, reeded edge">
+
+        <!-- body: 16 stacked z-depth slices + 60-facet reeded edge (generated below) -->
+        <div class="coin__body" id="coinBody" style="position:absolute;inset:0;transform-style:preserve-3d"></div>
+        <div class="coin__edge" id="coinEdge"></div>
+
+        <!-- FRONT · ₹ -->
+        <div class="coin__face coin__face--front" id="faceFront">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <defs>
+              <linearGradient id="gRim" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0"    stop-color="#FEF08A"/>
+                <stop offset="0.32" stop-color="#FDE047"/>
+                <stop offset="0.68" stop-color="#F59E0B"/>
+                <stop offset="1"    stop-color="#C2620A"/>
+              </linearGradient>
+              <linearGradient id="gWell" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
+                <stop offset="0"    stop-color="#FDE047"/>
+                <stop offset="0.55" stop-color="#FBBF24"/>
+                <stop offset="1"    stop-color="#F59E0B"/>
+              </linearGradient>
+              <!-- inner wall of the recessed well: shadowed top-left, lit bottom-right -->
+              <linearGradient id="gWellWall" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0"    stop-color="#9A4A0A"/>
+                <stop offset="0.45" stop-color="#C2700A"/>
+                <stop offset="0.75" stop-color="#FDE68A"/>
+                <stop offset="1"    stop-color="#FFF7C2"/>
+              </linearGradient>
+              <!-- top-left catch-light on the rim -->
+              <linearGradient id="gRimLip" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0"    stop-color="#FFFBE0" stop-opacity="0.95"/>
+                <stop offset="0.38" stop-color="#FFFBE0" stop-opacity="0"/>
+                <stop offset="0.7"  stop-color="#7C2D12" stop-opacity="0"/>
+                <stop offset="1"    stop-color="#7C2D12" stop-opacity="0.35"/>
+              </linearGradient>
+              <linearGradient id="gSym" gradientUnits="userSpaceOnUse" x1="70" y1="60" x2="165" y2="185">
+                <stop offset="0"    stop-color="#FEF08A"/>
+                <stop offset="0.4"  stop-color="#FCD34D"/>
+                <stop offset="1"    stop-color="#F59E0B"/>
+              </linearGradient>
+              <clipPath id="cWell"><circle cx="120" cy="120" r="99"/></clipPath>
+              <filter id="fSoft" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2.4"/>
+              </filter>
+              <filter id="fGlint" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.6"/>
+              </filter>
+
+              <!-- ₹ glyph: top bar, bowl, second bar, diagonal leg (all one fill group) -->
+              <g id="rupee">
+                <path d="M74 62 H170 L162 80 H74 Z"/>
+                <path d="M74 62 H112 C146 62 159 82 159 102 C159 124 143 143 112 143 H74 V125 H112 C131 125 141 115 141 102 C141 90 131 80 112 80 H74 Z"/>
+                <path d="M74 93 H166 L158 111 H74 Z"/>
+                <path d="M84 126 L113 126 L163 182 L134 182 Z"/>
+              </g>
+
+              <!-- ♥ glyph: plump lobes, softened point -->
+              <path id="heart" d="M120 177
+                C 112 171 66 142 66 103
+                C 66 83 81 69 100 69
+                C 110 69 116 74 120 82
+                C 124 74 130 69 140 69
+                C 159 69 174 83 174 103
+                C 174 142 128 171 120 177 Z"/>
+
+              <!-- coin blank shared by both faces -->
+              <g id="blank">
+                <circle cx="120" cy="120" r="120" fill="url(#gRim)"/>
+                <circle cx="120" cy="120" r="118.4" fill="none" stroke="#B45309" stroke-width="3.2"/>
+                <circle cx="120" cy="120" r="113" fill="none" stroke="url(#gRimLip)" stroke-width="4"/>
+                <!-- step down into the well -->
+                <circle cx="120" cy="120" r="102" fill="#B45309"/>
+                <circle cx="120" cy="120" r="99"  fill="url(#gWell)"/>
+                <g clip-path="url(#cWell)">
+                  <circle cx="122.5" cy="123.5" r="104" fill="none" stroke="#7C2D12" stroke-opacity="0.34" stroke-width="10" filter="url(#fSoft)"/>
+                </g>
+                <circle cx="120" cy="120" r="100.2" fill="none" stroke="url(#gWellWall)" stroke-width="2.4"/>
+              </g>
+            </defs>
+
+            <use href="#blank"/>
+            <!-- raised ₹: cast shadow → side wall → outline → lip → body -->
+            <use href="#rupee" transform="translate(3.5 5.5)" fill="#7C2D12" stroke="#7C2D12" stroke-width="5" stroke-linejoin="round" opacity="0.28" filter="url(#fSoft)"/>
+            <use href="#rupee" transform="translate(2.2 3)" fill="#8A3B07" stroke="#8A3B07" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#rupee" fill="#B45309" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#rupee" transform="translate(-0.9 -0.9)" fill="#FFF7C2"/>
+            <use href="#rupee" fill="url(#gSym)"/>
+          </svg>
+          <div class="coin__shade"></div>
+          <div class="coin__sheen"></div>
+        </div>
+
+        <!-- BACK · ♥ -->
+        <div class="coin__face coin__face--back" id="faceBack">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <use href="#blank"/>
+            <use href="#heart" transform="translate(3.5 5.5)" fill="#7C2D12" stroke="#7C2D12" stroke-width="5" stroke-linejoin="round" opacity="0.28" filter="url(#fSoft)"/>
+            <use href="#heart" transform="translate(2.2 3)" fill="#8A3B07" stroke="#8A3B07" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#heart" fill="#B45309" stroke="#B45309" stroke-width="4.5" stroke-linejoin="round"/>
+            <use href="#heart" transform="translate(-0.9 -0.9)" fill="#FFF7C2"/>
+            <use href="#heart" fill="url(#gSym)"/>
+            <ellipse cx="94" cy="91" rx="11" ry="6.5" transform="rotate(-38 94 91)" fill="#FFFDF0" opacity="0.85" filter="url(#fGlint)"/>
+          </svg>
+          <div class="coin__shade"></div>
+          <div class="coin__sheen"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div><!-- /preloader -->
+
+  <div class="review">
+    <div class="review__seg" role="group" aria-label="Coin view">
+      <button class="review__btn" data-view="spin"  aria-pressed="true">Spin</button>
+      <button class="review__btn" data-view="front" aria-pressed="false">Front</button>
+      <button class="review__btn" data-view="back"  aria-pressed="false">Back</button>
+      <button class="review__btn" data-view="edge"  aria-pressed="false">Edge</button>
+    </div>
+    <p class="review__hint">Drag the coin to inspect it from any angle · <a href="./" style="color:inherit">play intro</a></p>
+  </div>
+
+  <script src="js/vendor/d3.min.js"></script>
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/vendor/lenis.min.js"></script>
+  <script src="js/vendor/driver.js.iife.js"></script>
+  <script src="js/engine-bridge.js?v=5"></script>
+  <script src="js/saffron-chart.js?v=5"></script>
+  <script src="js/saffron-cinema.js?v=5"></script>
+  <script src="js/saffron-policy.js?v=5"></script>
+  <script src="js/saffron-scroll.js?v=5"></script>
+  <script src="js/saffron-tour.js?v=5"></script>
+  <script src="js/saffron-preloader.js?v=5"></script>
+</body>
+</html>

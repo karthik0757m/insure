@@ -1,0 +1,46 @@
+<template>
+  <style>
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-300-normal.woff2") format("woff2");font-weight:300;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-latin-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-400-normal.woff2") format("woff2");font-weight:300 500;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-600-normal.woff2") format("woff2");font-weight:600;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Sans";src:url("assets/fonts/poppins-devanagari-700-normal.woff2") format("woff2");font-weight:700;unicode-range:U+20B9;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");font-weight:500;}
+@font-face{font-family:"Saffron Mono";src:url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");font-weight:600;}
+
+:root{--alabaster:#F7F5F0;--paper:#FFFDF9;--ink:#111315;--ink-soft:#3A3D41;--ink-mute:#63666B;--saffron:#FF6B2C;--saffron-deep:#C2410C;--emerald:#10B981;--line:rgba(17,19,21,.12);}
+
+    #root { position:absolute; inset:0; overflow:hidden; font-family:"Saffron Sans",sans-serif; color:var(--ink); }
+
+    #tn-bg { position:absolute; inset:0; background:var(--alabaster); }
+    #tn-stage { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding-left:160px; }
+    #tn-small { font:500 72px/1 "Saffron Sans",sans-serif; letter-spacing:-0.025em; color:var(--ink-soft); }
+    #tn-big { font:700 330px/0.9 "Saffron Sans",sans-serif; letter-spacing:-0.06em; color:var(--saffron-deep); margin-top:26px; display:flex; }
+    #tn-big span { display:block; white-space:pre; }
+
+  </style>
+  <div id="root" data-composition-id="turn" data-width="1920" data-height="1080">
+
+    <div id="tn-bg"></div>
+    <div id="tn-stage">
+      <p id="tn-small">It should read like</p>
+      <p id="tn-big" data-layout-allow-overflow><span class="tn-c">y</span><span class="tn-c">o</span><span class="tn-c">u</span><span class="tn-c">r</span><span class="tn-c"> </span><span class="tn-c">l</span><span class="tn-c">i</span><span class="tn-c">f</span><span class="tn-c">e</span><span class="tn-c">.</span></p>
+    </div>
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#tn-bg", { clipPath: "inset(0% 0% 0% 100%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.35, ease: "power3.out" }, 0);
+    tl.fromTo("#tn-small", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18 }, 0.25);
+    tl.fromTo(".tn-c", { opacity: 0.0, yPercent: 40, filter: "blur(8px)" }, { opacity: 1, yPercent: 0, filter: "blur(0px)", duration: 0.4, ease: "expo.out", stagger: 0.035 }, 0.6);
+    // out: the phrase zooms through towards the card
+    tl.to("#tn-stage", { scale: 1.6, opacity: 0, filter: "blur(16px)", transformOrigin: "30% 60%", duration: 0.38, ease: "power3.in" }, 2.62);
+
+    window.__timelines["turn"] = tl;
+  </script>
+</template>
