@@ -69,6 +69,7 @@ def _msg(content, stop):
 def test_model_loop_runs_tools_then_answers(monkeypatch):
     monkeypatch.delenv("SAFFRON_OFFLINE", raising=False)
     monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "provider", lambda: "claude")
     seen = []
     script = [
         _msg([NS(type="tool_use", id="t1", name="assess_family", input={}, model_dump=lambda: {"type": "tool_use", "id": "t1", "name": "assess_family", "input": {}})], "tool_use"),
@@ -94,6 +95,7 @@ def test_model_loop_runs_tools_then_answers(monkeypatch):
 def test_model_refusal_or_error_falls_back_offline(monkeypatch):
     monkeypatch.delenv("SAFFRON_OFFLINE", raising=False)
     monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "provider", lambda: "claude")
     monkeypatch.setattr(llm, "create", lambda **kw: _msg([], "refusal"))
     r = assistant.answer("How much cover do I need?", ARJUN)
     assert r["mode"] == "offline" and r["note"] == "refusal" and r["parts"][0]["key"] == "as.cover"

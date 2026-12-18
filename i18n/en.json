@@ -706,7 +706,7 @@
 "as.thinking": "Working out your answer…",
 "as.empty": "Question: please type or say something to ask.",
 "as.offline": "The assistant can’t reach the engine. Check that the site’s server is running, then try again.",
-"as.note_model": "Written by Claude from your numbers. Saffron Life is fictional; prices are illustrative.",
+"as.note_model": "Written by {model} from your numbers. Saffron Life is fictional; prices are illustrative.",
 "as.note_offline": "Answered offline from the glossary and your numbers. Saffron Life is fictional; prices are illustrative.",
 "as.irdai": "IRDAI rule",
 "as.need_details": "Fill in Step 1 or open a sample family first.",

@@ -38,8 +38,22 @@ The repo includes `render.yaml`. In Render, choose **New → Blueprint** and pic
 - Start command: `uvicorn backend.api:app --host 0.0.0.0 --port $PORT`
 - Health check path: `/api/health`
 
-Optional: set `ANTHROPIC_API_KEY` in the service's environment to turn on the Claude assistant and machine
-translation for other languages. Without it, the assistant answers offline from the engine and the glossary.
+### The assistant's model (optional)
+
+Without a key, the assistant answers offline from the engine and the glossary, in all 12 languages.
+To let it answer free-form questions and machine-translate long text, set one key in the service's environment:
+
+| Key | Provider | Cost |
+|---|---|---|
+| `GEMINI_API_KEY` | Google Gemini (`gemini-3.6-flash`; change with `GEMINI_MODEL`) | Free tier, rate limited. Get a key at https://aistudio.google.com/apikey |
+| `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5`; change with `SAFFRON_MODEL`) | Paid per use |
+
+If both are set, Gemini is used; `SAFFRON_PROVIDER=claude` switches. When the free quota runs out, the
+assistant drops back to offline answers until it resets. Google may use free-tier prompts and replies to
+improve its products, and the assistant sends the visitor's journey summary (age, income, family) with each
+question, so use a paid key for real customer data.
+
+`/api/health` shows which is active (`model_provider`).
 
 Advisor bookings are kept in `state/bookings.json`. On Render's free plan the disk resets on each deploy or
 restart, which suits a demo.

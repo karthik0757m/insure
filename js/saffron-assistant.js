@@ -96,7 +96,7 @@
     }
     const acts = (r.actions || []).map((a, i) => `<button type="button" class="as-act" data-as-act="${i}">${esc(a.label_key ? T(a.label_key, null, a.label) : a.label)}</button>`).join('');
     const note = r.mode === 'model'
-      ? T('as.note_model', null, 'Written by Claude from your numbers. Saffron Life is fictional; prices are illustrative.')
+      ? T('as.note_model', { model: r.model || 'AI' }, 'Written by {model} from your numbers. Saffron Life is fictional; prices are illustrative.')
       : T('as.note_offline', null, 'Answered offline from the glossary and your numbers. Saffron Life is fictional; prices are illustrative.');
     const li = bubble('bot', html + (acts ? `<div class="as-acts">${acts}</div>` : '') + `<p class="as-note">${esc(note)}</p>`);
     li._actions = r.actions || [];

@@ -1,8 +1,10 @@
-"""Shared Claude client for machine translation and the advisor assistant.
+"""Which model the assistant and machine translation use, if any.
 
-Credentials come from the environment the usual way (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an
-`ant auth login` profile). When none is present, available() is False and callers fall back: the page
-keeps English for untranslated strings, and the assistant answers from the offline FAQ and glossary.
+Two providers, chosen by the key that is set (SAFFRON_PROVIDER=gemini|claude forces one):
+* Gemini (free tier): GEMINI_API_KEY from https://aistudio.google.com/apikey. See backend/gemini.py.
+* Claude (paid): ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
+With neither, available() is False and callers fall back: the page keeps English for untranslated
+strings, and the assistant answers from the offline FAQ and glossary.
 """
 from __future__ import annotations
 
@@ -21,15 +23,37 @@ def _profile_exists() -> bool:
     return (home / "credentials").is_dir() or (home / "profiles").is_dir()
 
 
-def available() -> bool:
-    if os.environ.get("SAFFRON_OFFLINE"):
-        return False
+def _claude_ready() -> bool:
     try:
         import anthropic  # noqa: F401
     except ImportError:
         return False
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")
                 or os.environ.get("ANTHROPIC_PROFILE") or _profile_exists())
+
+
+def provider() -> str | None:
+    """'gemini', 'claude' or None (offline)."""
+    if os.environ.get("SAFFRON_OFFLINE"):
+        return None
+    from . import gemini
+    forced = (os.environ.get("SAFFRON_PROVIDER") or "").strip().lower()
+    if forced == "gemini":
+        return "gemini" if gemini.key() else None
+    if forced == "claude":
+        return "claude" if _claude_ready() else None
+    if gemini.key():
+        return "gemini"
+    return "claude" if _claude_ready() else None
+
+
+def name() -> str | None:
+    """Shown on the page under model-written replies."""
+    return {"gemini": "Gemini", "claude": "Claude"}.get(provider())
+
+
+def available() -> bool:
+    return provider() is not None
 
 
 def client():

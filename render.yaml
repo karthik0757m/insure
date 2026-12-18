@@ -10,7 +10,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      # Optional: set in the Render dashboard to turn on the Claude assistant and machine translation.
-      # Without it the assistant answers offline from the engine and the glossary.
+      # Optional, free: a Google AI Studio key turns on the Gemini assistant and machine translation.
+      # Without any key the assistant answers offline from the engine and the glossary.
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional, paid alternative. If both keys are set, Gemini is used (SAFFRON_PROVIDER=claude to switch).
       - key: ANTHROPIC_API_KEY
         sync: false

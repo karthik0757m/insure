@@ -57,7 +57,7 @@ def health():
     from . import llm
     model = llm.available()
     return {"ok": True, "products": len(DATA.products), "profiles": len(DATA.profiles), "demo_date": advisors.DEMO_DATE,
-            "machine_translation": model, "assistant_model": model}
+            "machine_translation": model, "assistant_model": model, "model_provider": llm.name()}
 
 
 @app.get("/api/products")

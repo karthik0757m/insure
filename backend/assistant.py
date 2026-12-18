@@ -2,7 +2,7 @@
 
 Two paths, same contract  ->  {"parts" or "reply", "actions", "mode"}:
 
-* model:   Claude with a manual tool loop. Every rupee figure in a reply must come from an engine tool
+* model:   Gemini (free tier) or Claude, each with a manual tool loop. Every rupee figure in a reply must come from an engine tool
            (assess_family, quote_plan, check_plans, what_if, find_advisors); the system prompt carries the
            data pack (14 plans, 5 riders, the glossary with its IRDAI facts, the claims rules) so the model
            has nothing to invent. Buttons come from the add_action tool and are executed by the page.
@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import advisors, eligibility, llm, pricing, whatif
+from . import advisors, eligibility, gemini, llm, pricing, whatif
 from .data import DATA
 from .needs import assess
 from .person import person_from_request
@@ -246,6 +246,50 @@ def _blocks(content):
 
 
 def ask_model(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
+    run = ask_gemini if llm.provider() == "gemini" else ask_claude
+    r = run(question, ctx, language, history)
+    if r.get("ok"):
+        r["model"] = llm.name()
+    return r
+
+
+def _run_tool(ctx: Ctx, name: str, args: dict):
+    fn = RUN.get(name)
+    try:
+        return fn(ctx, args or {}) if fn else {"error": "unknown_tool"}
+    except Exception as e:  # an engine bug must not break the chat; the model is told and can recover
+        return {"error": "engine_error", "message": str(e)[:200]}
+
+
+def ask_gemini(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
+    system = RULES.format(language=language) + "\n\n" + _ground() + "\n\nCurrent journey: " + state_note(ctx)
+    contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": str(m["text"])[:1200]}]}
+                for m in history[-8:] if m.get("role") in ("user", "assistant") and m.get("text")]
+    while contents and contents[0]["role"] != "user":
+        contents.pop(0)
+    contents.append({"role": "user", "parts": [{"text": question}]})
+    for _ in range(MAX_TURNS):
+        content, status = gemini.candidate(gemini.generate(system, contents, tools=TOOLS))
+        if status == "blocked":
+            return {"ok": False, "reason": "refusal"}
+        if status != "ok":
+            return {"ok": False, "reason": "empty"}
+        contents.append({"role": "model", "parts": content["parts"]})   # unchanged: keeps thought signatures
+        calls = [p["functionCall"] for p in content["parts"] if p.get("functionCall")]
+        if not calls:
+            return {"ok": True, "reply": gemini.text_of(content), "actions": ctx.actions, "mode": "model"}
+        parts = []
+        for c in calls:
+            res = _run_tool(ctx, c.get("name"), c.get("args"))
+            fr = {"name": c.get("name"), "response": {"result": json.loads(json.dumps(res, ensure_ascii=False, default=str))}}
+            if c.get("id"):
+                fr["id"] = c["id"]
+            parts.append({"functionResponse": fr})
+        contents.append({"role": "user", "parts": parts})
+    return {"ok": False, "reason": "too_many_steps"}
+
+
+def ask_claude(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
     system = [{"type": "text", "text": RULES.format(language=language) + "\n\n" + _ground(), "cache_control": {"type": "ephemeral"}},
               {"type": "text", "text": "Current journey: " + state_note(ctx)}]
     messages = [{"role": m["role"], "content": str(m["text"])[:1200]} for m in history[-8:] if m.get("role") in ("user", "assistant") and m.get("text")]
@@ -263,11 +307,7 @@ def ask_model(question: str, ctx: Ctx, language: str, history: list[dict]) -> di
             return {"ok": True, "reply": text, "actions": ctx.actions, "mode": "model"}
         results = []
         for u in uses:
-            fn = RUN.get(u.name)
-            try:
-                res = fn(ctx, u.input or {}) if fn else {"error": "unknown_tool"}
-            except Exception as e:  # an engine bug must not break the chat; the model is told and can recover
-                res = {"error": "engine_error", "message": str(e)[:200]}
+            res = _run_tool(ctx, u.name, u.input)
             results.append({"type": "tool_result", "tool_use_id": u.id, "content": json.dumps(res, ensure_ascii=False, default=str),
                             **({"is_error": True} if isinstance(res, dict) and res.get("error") else {})})
         messages.append({"role": "user", "content": results})

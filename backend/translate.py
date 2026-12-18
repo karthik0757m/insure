@@ -13,7 +13,7 @@ import re
 import threading
 from pathlib import Path
 
-from . import llm
+from . import gemini, llm
 from .data import ROOT
 
 CACHE = ROOT / "state" / "mt-cache"
@@ -98,22 +98,33 @@ def translate(code: str, language_name: str, strings: dict[str, str]) -> dict:
                 "message": "Machine translation needs a model key on the server.", "params": {}}]}
     name = (language_name or code).strip()[:40]
     batch = json.dumps([{"key": k, "text": v} for k, v in todo.items()], ensure_ascii=False)
+    system = SYSTEM + "\n\n" + _glossary(code)
+    prompt = f"Target language: {name} (code {code}).\nTranslate each item's text:\n{batch}"
+    failed = {"ok": False, "status": 502, "strings": out, "errors": [{"code": "mt_failed", "field": None,
+              "message": "Translation was not completed.", "params": {}}]}
     try:
-        resp = llm.create(
-            max_tokens=32000,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
-            system=SYSTEM + "\n\n" + _glossary(code),
-            messages=[{"role": "user", "content": f"Target language: {name} (code {code}).\nTranslate each item's text:\n{batch}"}],
-        )
+        if llm.provider() == "gemini":
+            content, status = gemini.candidate(gemini.generate(system, [{"role": "user", "parts": [{"text": prompt}]}],
+                                                               json_schema=SCHEMA, max_tokens=32000))
+            if status != "ok":
+                return failed
+            raw = gemini.text_of(content)
+        else:
+            resp = llm.create(
+                max_tokens=32000,
+                output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
+                system=system,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            if resp.stop_reason in ("refusal", "max_tokens"):
+                return failed
+            raw = llm.first_text(resp)
     except Exception as e:  # network, auth or rate limit: the page keeps English and says why
         return {"ok": False, "status": 502, "strings": out, "errors": [{"code": "mt_failed", "field": None,
                 "message": f"Translation failed ({type(e).__name__}).", "params": {}}]}
-    if resp.stop_reason in ("refusal", "max_tokens"):
-        return {"ok": False, "status": 502, "strings": out, "errors": [{"code": "mt_failed", "field": None,
-                "message": "Translation was not completed.", "params": {}}]}
     try:
-        items = json.loads(llm.first_text(resp)).get("items", [])
-    except ValueError:
+        items = json.loads(raw).get("items", [])
+    except (ValueError, AttributeError):
         items = []
     new = {}
     for it in items:
