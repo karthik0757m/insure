@@ -9,13 +9,17 @@ import pytest
 from backend import assistant, gemini, llm
 from backend import translate as mt
 
+SCHEMA = {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object",
+          "properties": {"key": {"type": "string"}, "text": {"type": "string"}}, "additionalProperties": False}}},
+          "required": ["items"], "additionalProperties": False}
+
 ARJUN = {"profile_id": "CUS-Y8WBE7QA"}
 
 
 @pytest.fixture
 def gem(monkeypatch):
     for k in ("SAFFRON_OFFLINE", "SAFFRON_PROVIDER", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY",
-              "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL"):
+              "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL", "GROQ_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     return monkeypatch
@@ -40,7 +44,7 @@ class FakeHTTP:
 
 
 def test_provider_choice(monkeypatch):
-    for k in ("SAFFRON_OFFLINE", "SAFFRON_PROVIDER", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+    for k in ("SAFFRON_OFFLINE", "SAFFRON_PROVIDER", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(llm, "_claude_ready", lambda: False)
     assert llm.provider() is None and not llm.available() and llm.name() is None
@@ -62,8 +66,8 @@ def test_request_shape(gem):
         return FakeHTTP(reply([{"text": "ok"}]))
 
     gemini.generate("Be kind.", [{"role": "user", "parts": [{"text": "hi"}]}], tools=assistant.TOOLS, _open=fake_open)
-    assert gemini.model() == "gemini-2.5-flash"
-    assert seen["url"].endswith("/v1beta/models/gemini-2.5-flash:generateContent")
+    assert gemini.model() == "gemini-2.5-flash-lite"                 # most free requests a day
+    assert seen["url"].endswith("/v1beta/models/gemini-2.5-flash-lite:generateContent")
     assert seen["headers"]["X-goog-api-key"] == "test-key"          # key in a header, never in the URL
     assert "key=" not in seen["url"]
     body = seen["body"]
@@ -76,7 +80,7 @@ def test_request_shape(gem):
     assert "thinkingConfig" not in body["generationConfig"]          # 2.5 models reject thinkingLevel
     assert "responseMimeType" not in body["generationConfig"] and "responseFormat" not in body["generationConfig"]
 
-    gemini.generate("s", [], json_schema=mt.SCHEMA, _open=fake_open)
+    gemini.generate("s", [], json_schema=SCHEMA, _open=fake_open)
     cfg = seen["body"]["generationConfig"]
     assert cfg["responseMimeType"] == "application/json"
     assert cfg["responseSchema"]["required"] == ["items"] and "additionalProperties" not in json.dumps(cfg["responseSchema"])
@@ -100,7 +104,7 @@ def test_http_error_is_named_and_logged_without_the_key(gem, capsys):
         gemini.generate("s", [], _open=_http_error(400, "API key not valid: test-key"))
     assert e.value.status == 400
     err = capsys.readouterr().err
-    assert "gemini-2.5-flash HTTP 400: API key not valid" in err and "test-key" not in err
+    assert "gemini-2.5-flash-lite HTTP 400: API key not valid" in err and "test-key" not in err
 
 
 @pytest.mark.parametrize("code", [400, 404, 429, 503])
@@ -115,11 +119,11 @@ def test_model_level_errors_try_the_fallback_models(gem, capsys, code):
 
     resp = gemini.generate("s", [], _open=fake_open)
     assert gemini.text_of(resp["candidates"][0]["content"]) == "ok"
-    assert [u.split("/models/")[1] for u in urls] == ["gemini-2.5-flash:generateContent", "gemini-2.5-flash-lite:generateContent"]
-    assert f"retrying on gemini-2.5-flash-lite after gemini-2.5-flash returned {code}" in capsys.readouterr().err
+    assert [u.split("/models/")[1] for u in urls] == ["gemini-2.5-flash-lite:generateContent", "gemini-2.5-flash:generateContent"]
+    assert f"retrying on gemini-2.5-flash after gemini-2.5-flash-lite returned {code}" in capsys.readouterr().err
 
 
-def test_fallback_chain_ends_on_the_current_stable_model(gem):
+def test_free_tier_cascade_order(gem):
     urls = []
 
     def fake_open(req, timeout):
@@ -129,7 +133,8 @@ def test_fallback_chain_ends_on_the_current_stable_model(gem):
         return FakeHTTP(reply([{"text": "ok"}]))
 
     gemini.generate("s", [], _open=fake_open)
-    assert urls == ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.6-flash"]
+    assert urls == ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+    assert "gemini-3" not in gemini.DEFAULT_MODEL + gemini.DEFAULT_FALLBACK
     gem.setenv("GEMINI_FALLBACK_MODEL", "none")
     assert gemini.fallback_models() == [] and gemini.fallback_model() == ""
 
@@ -145,7 +150,7 @@ def test_account_errors_and_exhausted_chains_do_not_loop(gem):
 
     with pytest.raises(gemini.GeminiError) as e:                     # a bad key: no other model would help
         gemini.generate("s", [], _open=count(400, "API key not valid. Please pass a valid API key."))
-    assert len(calls) == 1 and e.value.reason() == {"provider": "gemini", "status": 400, "model": "gemini-2.5-flash",
+    assert len(calls) == 1 and e.value.reason() == {"provider": "gemini", "status": 400, "model": "gemini-2.5-flash-lite",
                                                     "message": "API key not valid. Please pass a valid API key."}
     calls.clear()
     with pytest.raises(gemini.GeminiError):
@@ -154,7 +159,11 @@ def test_account_errors_and_exhausted_chains_do_not_loop(gem):
     calls.clear()
     with pytest.raises(gemini.GeminiError) as e:                     # every model limited: each tried once, then offline
         gemini.generate("s", [], _open=count(429))
-    assert len(calls) == 3 and e.value.status == 429 and e.value.model == "gemini-3.6-flash"
+    assert len(calls) == 3 and e.value.status == 429 and e.value.model == "gemini-2.0-flash"
+    calls.clear()
+    with pytest.raises(gemini.GeminiError):                          # Google's quota text mentions billing: still a 429
+        gemini.generate("s", [], _open=count(429, "You exceeded your current quota, please check your plan and billing details."))
+    assert len(calls) == 3
     calls.clear()
     with pytest.raises(gemini.GeminiError):
         gemini.generate("s", [], _open=count(401))                   # not in RETRY_ON
@@ -247,25 +256,20 @@ def test_blocked_rate_limited_or_empty_falls_back_offline(gem):
         raise gemini.GeminiError(429, "Quota exceeded")
     gem.setattr(gemini, "generate", limited)
     r = assistant.answer("How much cover do I need?", ARJUN)
-    assert r["mode"] == "offline" and r["note"] == "model_error" and r["detail"] == "GeminiError"
+    assert r["mode"] == "offline" and r["note"] == "model_error" and r["tried"][0]["provider"] == "gemini"
     assert r["fallback_reason"]["status"] == 429
 
     gem.setattr(gemini, "generate", lambda *a, **k: {"candidates": []})
     assert assistant.answer("How much cover do I need?", ARJUN)["note"] == "empty"
 
 
-def test_translation_through_gemini(gem, tmp_path):
+def test_page_translation_never_spends_the_gemini_quota(gem, tmp_path):
     gem.setattr(mt, "CACHE", tmp_path)
-    seen = {}
 
-    def fake_generate(system, contents, json_schema=None, **kw):
-        seen["schema"] = json_schema
-        return reply([{"text": json.dumps({"items": [{"key": "a", "text": "नमस्ते {name}"}, {"key": "b", "text": "टूटा"}]}, ensure_ascii=False)}])
-
-    gem.setattr(gemini, "generate", fake_generate)
-    r = mt.translate("hi", "Hindi", {"a": "Hello {name}", "b": "Broken {x}"})
-    assert seen["schema"] is mt.SCHEMA
-    assert r["ok"] and r["strings"] == {"a": "नमस्ते {name}"}           # lost placeholder → stays English
-    gem.setattr(gemini, "generate", lambda *a, **k: reply([], "SAFETY"))
-    r = mt.translate("hi", "Hindi", {"c": "Goodbye"})
-    assert not r["ok"] and r["errors"][0]["code"] == "mt_failed"
+    def must_not_run(*a, **k):
+        raise AssertionError("translation called Gemini")
+    gem.setattr(gemini, "generate", must_not_run)
+    from backend import googlemt
+    gem.setattr(googlemt, "translate_texts", lambda code, texts: ["नमस्ते {name}" for _ in texts])
+    r = mt.translate("hi", "Hindi", {"a": "Hello {name}"})
+    assert r["ok"] and r["strings"] == {"a": "नमस्ते {name}"}

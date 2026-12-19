@@ -5,3 +5,5 @@ anthropic==2.23.0
 # voice for the assistant (free, no key): Microsoft Edge neural voices + Google Translate voice
 edge-tts==7.4.2
 gTTS==2.5.4
+# page translation (free, no key): Google Translate through deep-translator; never uses the assistant's model quota
+deep-translator==1.11.4

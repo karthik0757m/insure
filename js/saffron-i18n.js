@@ -215,7 +215,7 @@
       if (m.status === 'machine') parts.push(t('lang.machine_all', null, 'Machine-translated. Amounts and plan names stay exactly as the engine gives them.'));
       else if (machine[lang] && machine[lang].size) parts.push(t('lang.machine_some', null, 'Some longer texts are machine-translated.'));
       if (gap && !gap.done) parts.push(gap.reason === 'mt_unavailable'
-        ? t('lang.mt_off', null, 'Some text is still in English: machine translation needs a model key on the server.')
+        ? t('lang.mt_off', null, 'Some text is still in English: machine translation is turned off on this server.')
         : t('lang.mt_fail', null, 'Some text is still in English: translation could not be reached.'));
     }
     el.textContent = parts.join(' ');

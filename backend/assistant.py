@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 
-from . import advisors, eligibility, gemini, llm, pricing, whatif
+from . import advisors, eligibility, gemini, groq, llm, pricing, whatif
 from .data import DATA
 from .needs import assess
 from .person import person_from_request
@@ -260,11 +261,12 @@ def _blocks(content):
     return out
 
 
-def ask_model(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
-    run = ask_gemini if llm.provider() == "gemini" else ask_claude
+def ask_model(question: str, ctx: Ctx, language: str, history: list[dict], provider: str | None = None) -> dict:
+    provider = provider or llm.provider()
+    run = {"gemini": ask_gemini, "groq": ask_groq}.get(provider, ask_claude)
     r = run(question, ctx, language, history)
     if r.get("ok"):
-        r["model"] = llm.name()
+        r["model"] = llm.name(provider)
     return r
 
 
@@ -307,6 +309,31 @@ def ask_gemini(question: str, ctx: Ctx, language: str, history: list[dict]) -> d
                 fr["id"] = c["id"]
             parts.append({"functionResponse": fr})
         contents.append({"role": "user", "parts": parts})
+    return {"ok": False, "reason": "too_many_steps"}
+
+
+def ask_groq(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
+    system = RULES.format(language=language) + "\n\n" + _ground() + "\n\nCurrent journey: " + state_note(ctx)
+    messages = [{"role": "system", "content": system}]
+    messages += [{"role": m["role"], "content": str(m["text"]).strip()[:1200]} for m in history[-8:]
+                 if m.get("role") in ("user", "assistant") and str(m.get("text") or "").strip()]
+    messages.append({"role": "user", "content": question.strip()})
+    for _ in range(MAX_TURNS):
+        msg = groq.chat(messages, tools=TOOLS)
+        calls = msg.get("tool_calls") or []
+        if not calls:
+            text = (msg.get("content") or "").strip()
+            return {"ok": True, "reply": text, "actions": ctx.actions, "mode": "model"} if text else {"ok": False, "reason": "empty"}
+        messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+        for c in calls:
+            fn = c.get("function") or {}
+            try:
+                args = json.loads(fn.get("arguments") or "{}") or {}
+            except ValueError:
+                args = None
+            res = _run_tool(ctx, fn.get("name"), args) if isinstance(args, dict) else {"error": "invalid_json", "message": "Arguments were not valid JSON."}
+            messages.append({"role": "tool", "tool_call_id": c.get("id"), "name": fn.get("name"),
+                             "content": json.dumps(res, ensure_ascii=False, default=str)})
     return {"ok": False, "reason": "too_many_steps"}
 
 
@@ -478,6 +505,8 @@ THANKS = r"\b(thanks|thank you|thx|ty|dhanyavad|dhanyawad|shukriya|great,? thank
 COMPARE = r"compar|differen|\bvs\b|versus|which plan is (best|better|cheap)|best plan|cheapest|other (plans|options)|kaunsa plan|options"
 ELIGIBLE = r"eligib|qualif|which plans can|what plans can|plans? (can|could) i (buy|get|take)|open to me|available (to|for) me|am i allowed"
 RIDERS = r"\briders?\b|add-?ons?|extra (cover|benefit)"
+# "walk me through the calculation", "how did you calculate my cover", "step by step" (not a price question)
+WALK = r"walk (me )?through|step[- ]by[- ]step|calculation|how (do|did|does) (you|it|this) (work|calculate|get|arrive|come)|how (was|is) (it|this|that|my cover|my need) (worked|calculated|calculat)|(show|explain) (me )?(the|your) (maths|math|working|method|formula)|\bcalculate[ds]?\b.*\b(cover|need|gap)\b"
 GAP_WHY = r"\bgap\b.*(why|how|explain|work|calculat)|(why|how) .*(gap|need)\b.*(big|high|so|calculat|work)|breakdown|explain (my|the) (gap|cover|need)|how (is|was|did) (my|the) (gap|cover|need)"
 
 
@@ -513,6 +542,27 @@ def _gap(ctx: Ctx):
     return parts, [{"kind": "open_section", "section": "stage-2", "label_key": "as.btn_breakdown", "label": "Show the breakdown"}]
 
 
+def _walk(ctx: Ctx):
+    """The whole calculation in order: what the family would need, line by line, minus usable savings and
+    cover already held, rounded to the cover we suggest; human life value as the cross-check."""
+    a, r = ctx.rec()
+    parts = [P("walk_intro", "Here is the calculation, step by step.")]
+    parts.append(P("walk_needs", "1. What your family would need: {need} in all.", need=a["total_need"]))
+    parts += [dict(P("walk_line", "{label}: {amt}", label=x["label"], amt=x["amount"]), label_key="line." + x["key"])
+              for x in a["lines"] if x.get("amount")]
+    parts.append(P("walk_assets", "2. Savings your family could use: {assets}. Retirement savings are left out, because they are kept for later.", assets=a["assets_total"]))
+    parts.append(P("walk_existing", "3. Life cover you already have, including cover from your employer: {existing}.", existing=a["existing_total"]))
+    if a["gap"] > 0:
+        parts.append(P("walk_gap", "4. {need} − {assets} − {existing} = {gap} still short. Rounded up, that is {rec} of new cover.",
+                       need=a["total_need"], assets=a["assets_total"], existing=a["existing_total"], gap=a["gap"], rec=a["recommended_cover"]))
+    else:
+        parts.append(P("walk_none", "4. Your savings and cover already meet what your family would need, so no new cover is needed today."))
+    hlv = (a.get("hlv") or {}).get("value")
+    if hlv:
+        parts.append(P("walk_hlv", "As a cross-check, your human life value, the income your family would lose, is {hlv}.", hlv=hlv))
+    return parts, [{"kind": "open_section", "section": "stage-2", "label_key": "as.btn_breakdown", "label": "Show the breakdown"}]
+
+
 def _eligible(ctx: Ctx):
     r = ctx.rec()[1]
     if not r["ineligible"]:
@@ -544,6 +594,11 @@ def offline(question: str, ctx: Ctx) -> dict:
         return done([P("greet", "Hello. Ask me how much cover your family needs, what a plan costs, or what an insurance word means.")], [])
     if re.search(THANKS, q) and len(q) < 40:
         return done([P("thanks", "You’re welcome. Ask me anything else about your cover, plans or advisors.")], [])
+
+    if re.search(WALK, q) and not re.search(r"premium|price|per month|a month|monthly|emi", q):
+        if not ctx.person:
+            return no_person()
+        return done(*_walk(ctx))
 
     # "what is X" about a word (not about "my" own numbers or a plan by name) goes straight to the glossary
     if re.search(DEFINE, q) and not re.search(PERSONAL, q) and not _plan_hit(q):
@@ -701,26 +756,30 @@ def done(parts, actions):
 # ---------------- entry point ----------------
 
 def answer(question: str, state: dict | None, language: str = "English", history: list | None = None) -> dict:
+    """Each provider in llm.chain() in turn (Gemini, then Groq, then Claude); when all fail or none is set,
+    the offline answer. fallback_reason says why the first one failed; tried lists every attempt."""
     ctx = Ctx(state or {})
-    if llm.available():
+    tried = []
+    for p in llm.chain():
         try:
-            r = ask_model(question, ctx, language, history or [])
+            r = ask_model(question, Ctx(state or {}), language, history or [], provider=p)
             if r.get("ok") and r.get("reply"):
+                if tried:
+                    r["fallback_reason"] = tried[0]
+                    r["tried"] = tried
                 return r
-            fallback = vary(offline(question, Ctx(state or {})), ctx, history or [])
-            fallback["note"] = r.get("reason", "empty")
-            fallback["fallback_reason"] = {"provider": llm.provider(), "reason": fallback["note"]}
-            return fallback
-        except Exception as e:  # network, auth, rate limit: answer offline and say why
-            import sys
-            if isinstance(e, gemini.GeminiError):
+            tried.append({"provider": p, "reason": r.get("reason", "empty")})
+        except Exception as e:  # network, auth, rate limit: try the next provider
+            if isinstance(e, (gemini.GeminiError, groq.GroqError)):
                 why = e.reason()
             else:
-                why = {"provider": llm.provider(), "status": getattr(e, "status_code", None), "message": f"{type(e).__name__}: {str(e)[:200]}"}
-            print(f"[saffron.assistant] answered offline: {json.dumps(why, ensure_ascii=False)}", file=sys.stderr, flush=True)
-            fallback = vary(offline(question, Ctx(state or {})), ctx, history or [])
-            fallback["note"] = "model_error"
-            fallback["detail"] = type(e).__name__
-            fallback["fallback_reason"] = why
-            return fallback
-    return vary(offline(question, ctx), ctx, history or [])
+                why = {"provider": p, "status": getattr(e, "status_code", None), "message": f"{type(e).__name__}: {str(e)[:200]}"}
+            tried.append(why)
+            print(f"[saffron.assistant] {p} failed: {json.dumps(why, ensure_ascii=False)}", file=sys.stderr, flush=True)
+    fallback = vary(offline(question, ctx), ctx, history or [])
+    if tried:
+        fallback["note"] = tried[-1].get("reason") if isinstance(tried[-1].get("reason"), str) else "model_error"
+        fallback["fallback_reason"] = tried[0]
+        fallback["tried"] = tried
+        print(f"[saffron.assistant] answered offline after {len(tried)} provider(s)", file=sys.stderr, flush=True)
+    return fallback

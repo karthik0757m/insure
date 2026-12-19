@@ -33,10 +33,18 @@ app = FastAPI(title="Insure by Saffron API", version="1.0")
 def _say_which_model():
     """One startup line in the server log, so Render shows whether the key was found (never the key)."""
     import sys
-    from . import gemini, llm
-    p = llm.provider()
-    detail = f" ({gemini.model()}, fallbacks {', '.join(gemini.fallback_models()) or 'off'})" if p == "gemini" else ""
-    print(f"[saffron] assistant model: {llm.name() or 'offline (no key found)'}{detail}", file=sys.stderr, flush=True)
+    from . import gemini, groq, llm
+    from . import translate as _mt
+    shown = []
+    for p in llm.chain():
+        if p == "gemini":
+            shown.append(f"Gemini ({' → '.join([gemini.model()] + [m for m in gemini.fallback_models() if m != gemini.model()])})")
+        elif p == "groq":
+            shown.append(f"Groq ({groq.model()})")
+        else:
+            shown.append(llm.name(p))
+    print(f"[saffron] assistant: {' → '.join(shown + ['offline answers']) if shown else 'offline answers (no key found)'}; "
+          f"page translation: {'free Google translate' if _mt.available() else 'off'}", file=sys.stderr, flush=True)
 
 
 _say_which_model()
@@ -72,9 +80,10 @@ async def body_of(req: Request) -> dict | JSONResponse:
 @app.get("/api/health")
 def health():
     from . import llm
-    model = llm.available()
+    chain = llm.chain()
     return {"ok": True, "products": len(DATA.products), "profiles": len(DATA.profiles), "demo_date": advisors.start_date(),
-            "machine_translation": model, "assistant_model": model, "model_provider": llm.name()}
+            "machine_translation": mt.available(), "translation_engine": "google" if mt.available() else None,
+            "assistant_model": bool(chain), "model_provider": llm.name(), "assistant_chain": [llm.name(p) for p in chain]}
 
 
 @app.get("/api/products")

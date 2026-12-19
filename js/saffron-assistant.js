@@ -69,6 +69,7 @@
     if (p.msg) return UI() ? UI().msg(p.msg) : p.msg.message;
     const v = fmtVars(p.vars);
     if (p.preset) v.change = T('wi.' + p.preset, null, v.change);
+    if (p.label_key) v.label = T(p.label_key, null, v.label);     // engine labels in the visitor's language
     if (v.slot) v.slot = when(v.slot);
     if (v.langs && I()) v.langs = v.langs.split(', ').map(n => { const l = I().LANGS.find(x => x[2] === n); return l ? l[1] : n; }).join(', ');
     return T(p.key, v, p.en);

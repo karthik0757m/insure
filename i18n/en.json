@@ -380,7 +380,7 @@
 "lang.machine_all": "Machine-translated. Amounts and plan names stay exactly as the engine gives them.",
 "lang.machine_some": "Some longer texts are machine-translated.",
 "lang.mt_fail": "Some text is still in English: translation could not be reached.",
-"lang.mt_off": "Some text is still in English: machine translation needs a model key on the server.",
+"lang.mt_off": "Some text is still in English: machine translation is turned off on this server.",
 "lang.other": "Other language…",
 "lang.other_err": "Language: type its name, like French or Assamese.",
 "lang.other_go": "Translate",
@@ -869,5 +869,13 @@
 "plan.features.PRD-OTOY8G.1": "4 funds",
 "plan.features.PRD-OTOY8G.2": "Partial withdrawals after the 5-year lock-in.",
 "plan.excl.PRD-OTOY8G": "Suicide within 12 months of start/revival: the fund value on the date death is intimated is paid (plus any charges other than fund management charges deducted after death) instead of the death benefit.",
-"f.annual_income_inr.hint_none": "Enter 0 if you have no income of your own. A pension counts."
+"f.annual_income_inr.hint_none": "Enter 0 if you have no income of your own. A pension counts.",
+"as.walk_intro": "Here is the calculation, step by step.",
+"as.walk_needs": "1. What your family would need: {need} in all.",
+"as.walk_line": "{label}: {amt}",
+"as.walk_assets": "2. Savings your family could use: {assets}. Retirement savings are left out, because they are kept for later.",
+"as.walk_existing": "3. Life cover you already have, including cover from your employer: {existing}.",
+"as.walk_gap": "4. {need} − {assets} − {existing} = {gap} still short. Rounded up, that is {rec} of new cover.",
+"as.walk_none": "4. Your savings and cover already meet what your family would need, so no new cover is needed today.",
+"as.walk_hlv": "As a cross-check, your human life value, the income your family would lose, is {hlv}."
 }

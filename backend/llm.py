@@ -1,10 +1,12 @@
-"""Which model the assistant and machine translation use, if any.
+"""Which models the assistant can use, in the order it tries them. (Page translation never uses these:
+see backend/translate.py.)
 
-Two providers, chosen by the key that is set (SAFFRON_PROVIDER=gemini|claude forces one):
 * Gemini (free tier): GEMINI_API_KEY from https://aistudio.google.com/apikey. See backend/gemini.py.
+* Groq (free tier, backup): GROQ_API_KEY from https://console.groq.com/keys. See backend/groq.py.
 * Claude (paid): ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login` profile.
-With neither, available() is False and callers fall back: the page keeps English for untranslated
-strings, and the assistant answers from the offline FAQ and glossary.
+chain() lists the ones with a key, in that order; when one fails the next is tried, and after the last the
+assistant answers offline from the engine, the FAQ and the glossary. SAFFRON_PROVIDER=gemini|groq|claude
+puts one first; SAFFRON_OFFLINE=1 turns them all off.
 """
 from __future__ import annotations
 
@@ -36,24 +38,32 @@ def _claude_ready() -> bool:
                 or os.environ.get("ANTHROPIC_PROFILE") or _profile_exists())
 
 
-def provider() -> str | None:
-    """'gemini', 'claude' or None (offline)."""
+NAMES = {"gemini": "Gemini", "groq": "Llama (Groq)", "claude": "Claude"}
+
+
+def chain() -> list[str]:
+    """Providers with a key, in the order the assistant tries them."""
     if os.environ.get("SAFFRON_OFFLINE"):
-        return None
-    from . import gemini
+        return []
+    from . import gemini, groq
+    ready = {"gemini": bool(gemini.key()), "groq": bool(groq.key()), "claude": _claude_ready()}
+    order = ["gemini", "groq", "claude"]
     forced = (os.environ.get("SAFFRON_PROVIDER") or "").strip().lower()
-    if forced == "gemini":
-        return "gemini" if gemini.key() else None
-    if forced == "claude":
-        return "claude" if _claude_ready() else None
-    if gemini.key():
-        return "gemini"
-    return "claude" if _claude_ready() else None
+    if forced in order:
+        order.remove(forced)
+        order.insert(0, forced)
+    return [p for p in order if ready[p]]
 
 
-def name() -> str | None:
+def provider() -> str | None:
+    """The first provider tried, or None (offline)."""
+    c = chain()
+    return c[0] if c else None
+
+
+def name(p: str | None = None) -> str | None:
     """Shown on the page under model-written replies."""
-    return {"gemini": "Gemini", "claude": "Claude"}.get(provider())
+    return NAMES.get(p or provider())
 
 
 def available() -> bool:

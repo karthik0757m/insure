@@ -10,8 +10,8 @@
 3. Writes after every batch, so a stopped run resumes where it left off. Existing translations are never changed.
 
 Engines:
-  --engine google              deep-translator's GoogleTranslator (unofficial web endpoint; Google may answer 429)
-  --engine server --url URL    your own deployed site's /api/translate (uses the server's GEMINI_API_KEY quota)
+  --engine google              deep-translator's GoogleTranslator, from this machine (Google may answer 429)
+  --engine server --url URL    your deployed site's /api/translate (the same free Google translation, from Render)
 Other flags: --langs hi,kn   --collect-only (just update en.json and report what is missing)   --limit N
 
 Run:  python tools/build_all_i18n.py --collect-only
@@ -36,7 +36,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 LANGS = {"hi": "Hindi", "ur": "Urdu", "mr": "Marathi", "te": "Telugu", "ml": "Malayalam", "ta": "Tamil",
          "or": "Odia", "pa": "Punjabi", "bn": "Bengali", "kn": "Kannada", "gu": "Gujarati"}
-GOOGLE_CODE = {"or": "or"}   # deep-translator uses the same ISO codes for all 11
 
 # keys whose English lives in code paths the literal scan can't see
 EXTRA = {
@@ -45,7 +44,6 @@ EXTRA = {
 }
 FIELDS = [("death", "death_benefit"), ("maturity", "maturity_benefit"), ("survival", "survival_benefits"),
           ("features", "key_features"), ("excl", "key_exclusions")]
-ACRONYMS = r"\b(?:IRDAI|ULIP|ULIPs|NRI|NRIs|HLV|ROP|CIS|NAV|FMC|PPT|EMI|EMIs|GST|FIR|BMI|EPF|PPF|NPS|PAN|KYC|ZENITH '26|ZENITH)\b"
 
 
 # ---------------- 1. the English source ----------------
@@ -102,96 +100,25 @@ def collect() -> dict[str, str]:
     return en
 
 
-# ---------------- 2. protecting what must not change ----------------
-
-def protected_names() -> list[str]:
-    from backend.data import DATA
-    names = [p["product_name"] for p in DATA.products] + [r["rider_name"] for r in DATA.riders.values()]
-    names += ["Saffron Life", "insure by saffron", "Saffron"]
-    return sorted(set(names), key=len, reverse=True)
-
-
-NAMES = None
-MONEY = r"₹\s?[\d,]+(?:\.\d+)?(?:\s?(?:Cr|L|lakh|crore))?"
-
-
-def protect(text: str) -> tuple[str, list[str]]:
-    """Swap parts that must survive unchanged for [[n]] tokens."""
-    global NAMES
-    NAMES = NAMES or protected_names()
-    kept: list[str] = []
-
-    def hold(m):
-        kept.append(m.group(0))
-        return f"[[{len(kept) - 1}]]"
-    pattern = "|".join([r"\{\w+\}", r"\{\{\w+\}\}", MONEY, ACRONYMS] + [re.escape(n) for n in NAMES])
-    return re.sub(pattern, hold, text), kept
-
-
-def restore(text: str, kept: list[str]) -> str | None:
-    """Put the protected parts back; None if any token went missing or got duplicated."""
-    out = re.sub(r"\[\s*\[\s*(\d+)\s*\]\s*\]", lambda m: f"[[{m.group(1)}]]", text)
-    for i, v in enumerate(kept):
-        if out.count(f"[[{i}]]") != 1:
-            return None
-        out = out.replace(f"[[{i}]]", v)
-    if re.search(r"\[\[\d+\]\]", out):
-        return None
-    return out
-
-
-def glossary_terms(code: str) -> list[tuple[re.Pattern, str]]:
-    """i18n/terms.json: 'cover (sum assured)' → sum assured; 'rider (add-on)' → rider. Longest first."""
-    terms = json.loads((I18N / "terms.json").read_text(encoding="utf-8"))["terms"]
-    pairs = []
-    for en, per in terms.items():
-        word = per.get(code)
-        if not word:
-            continue
-        m = re.match(r"(.+?)\s*\((.+)\)$", en)
-        phrases = [m.group(2)] if m and en.startswith("cover") else ([m.group(1)] if m else [en])
-        for ph in phrases:
-            pairs.append((re.compile(r"\b" + re.escape(ph) + r"s?\b", re.I), word))
-    pairs.sort(key=lambda x: -len(x[0].pattern))
-    return pairs
-
-
-def prepare(text: str, code: str) -> tuple[str, list[str]]:
-    text, kept = protect(text)
-    for rx, word in glossary_terms(code):            # the fixed insurance word, so one idea has one word
-        text = rx.sub(word, text)
-    return text, kept
-
-
-# ---------------- 3. engines ----------------
+# ---------------- 2. engines ----------------
+# Protection of names, {placeholders}, tags and ₹ amounts, and the terms.json words, live in backend/googlemt.py,
+# shared with the live /api/translate.
 
 class Google:
     def __init__(self, code):
-        from deep_translator import GoogleTranslator
-        self.t = GoogleTranslator(source="en", target=GOOGLE_CODE.get(code, code))
+        self.code = code
 
     def batch(self, texts: list[str]) -> list[str | None]:
-        joined = "\n".join(texts)
-        for wait in (2, 8, 30, 90):
+        from backend import googlemt
+        for wait in (5, 20, 60, 120):
             try:
-                out = self.t.translate(joined)
-                lines = (out or "").split("\n")
-                if len(lines) == len(texts):
-                    return lines
-                return [self.one(t) for t in texts]           # line count changed: one by one
-            except Exception as e:
-                if type(e).__name__ != "TooManyRequests":
+                return googlemt.translate_texts(self.code, texts)
+            except googlemt.MTError as e:
+                if e.status != 429:
                     raise
                 print(f"  Google says too many requests; waiting {wait}s")
                 time.sleep(wait)
         raise RuntimeError("Google keeps refusing (429). Try later, or use --engine server.")
-
-    def one(self, text):
-        time.sleep(0.4)
-        try:
-            return self.t.translate(text)
-        except Exception:
-            return None
 
 
 class Server:
@@ -240,15 +167,9 @@ def translate_lang(code: str, en: dict, engine: str, url: str | None, limit: int
     machine = set(meta.get("machine_keys", []))
     done = skipped = 0
     print(f"{code}: {len(todo)} to translate")
-    # the server protects names itself and checks {placeholders}; Google gets the [[n]] treatment
     max_n, max_chars = (40, 4500) if engine == "google" else (40, 6000)
     for part in chunks(todo, max_n, max_chars):
-        if engine == "google":
-            prepped = [prepare(v, code) for _, v in part]
-            out = eng.batch([p[0] for p in prepped])
-            results = [restore(o, p[1]) if o else None for o, p in zip(out, prepped)]
-        else:
-            results = eng.batch([v for _, v in part])
+        results = eng.batch([v for _, v in part])
         for (k, v), r in zip(part, results):
             if r and r.strip() and sorted(re.findall(r"\{\w+\}", v)) == sorted(re.findall(r"\{\w+\}", r)):
                 d[k] = r.strip()

@@ -17,11 +17,14 @@ from . import envfile
 
 envfile.load()   # a local .env counts too; Render's own environment variables always win
 
-DEFAULT_MODEL = "gemini-2.5-flash"
-DEFAULT_FALLBACK = "gemini-2.5-flash-lite,gemini-3.6-flash"   # tried in order; 3.6 Flash is Google's current stable free model
+# Free-tier cascade. Flash-Lite first: it has the most free requests a day. Quotas are per model, so when one is
+# used up (429) or gone (404) the next one is tried. GEMINI_MODEL / GEMINI_FALLBACK_MODEL override the order.
+DEFAULT_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_FALLBACK = "gemini-2.5-flash,gemini-2.0-flash"
 # Worth trying another model: bad request for this model, no access to it, missing, rate limited, overloaded.
 RETRY_ON = {400, 403, 404, 429, 500, 503}
-# ...unless Google says the problem is the account itself: no other model fixes these.
+# ...unless Google says the problem is the account itself: no other model fixes these. (Not applied to 429:
+# Google's quota message says "check your plan and billing details", and another model has its own quota.)
 import re as _re
 ACCOUNT_PROBLEM = _re.compile(r"api[ _]?key|location is not supported|billing|permission_denied|consumer|suspended", _re.I)
 BASE_URL = "https://generativelanguage.googleapis.com"   # GEMINI_BASE_URL overrides it (tests, proxies)
@@ -114,7 +117,7 @@ def thinking(name: str) -> dict:
 def generate(system: str, contents: list[dict], tools: list[dict] | None = None, json_schema: dict | None = None,
              max_tokens: int = 4000, timeout: float = 60.0, _open=urllib.request.urlopen) -> dict:
     """One generateContent call. On a model-level failure (RETRY_ON) each fallback model is tried in turn;
-    account-level failures (bad key, unsupported region, billing) stop at once. Raises the last GeminiError."""
+    account-level failures (bad key, unsupported region) stop at once. Raises the last GeminiError."""
     chain = [model()] + [m for m in fallback_models() if m != model()]
     chain = list(dict.fromkeys(chain))
     for i, name in enumerate(chain):
@@ -122,7 +125,7 @@ def generate(system: str, contents: list[dict], tools: list[dict] | None = None,
             return _call(name, system, contents, tools, json_schema, max_tokens, timeout, _open)
         except GeminiError as e:
             last = i == len(chain) - 1
-            if last or e.status not in RETRY_ON or ACCOUNT_PROBLEM.search(e.message or ""):
+            if last or e.status not in RETRY_ON or (e.status != 429 and ACCOUNT_PROBLEM.search(e.message or "")):
                 raise
             log(f"retrying on {chain[i + 1]} after {name} returned {e.status}")
 

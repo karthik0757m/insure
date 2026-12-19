@@ -10,10 +10,13 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      # Optional, free: a Google AI Studio key turns on the Gemini assistant and machine translation.
+      # Optional, free: a Google AI Studio key turns on the Gemini assistant (page translation never uses it).
       # Without any key the assistant answers offline from the engine and the glossary.
       - key: GEMINI_API_KEY
         sync: false
-      # Optional, paid alternative. If both keys are set, Gemini is used (SAFFRON_PROVIDER=claude to switch).
+      # Optional, free backup: tried when Gemini is unset or out of quota, before the offline answers.
+      - key: GROQ_API_KEY
+        sync: false
+      # Optional, paid. Tried after Gemini and Groq (SAFFRON_PROVIDER=claude puts it first).
       - key: ANTHROPIC_API_KEY
         sync: false

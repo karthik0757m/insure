@@ -40,23 +40,28 @@ The repo includes `render.yaml`. In Render, choose **New → Blueprint** and pic
 
 ### The assistant's model (optional)
 
-Without a key, the assistant answers offline from the engine and the glossary, in all 12 languages.
-To let it answer free-form questions and machine-translate long text, set one key in the service's environment:
+Without a key, the assistant answers offline from the engine and the glossary, in all 12 languages, including a
+step-by-step walkthrough of the cover calculation. To let it answer free-form questions, set one or more keys in
+the service's environment. It tries them in this order, and answers offline when all of them fail:
 
 | Key | Provider | Cost |
 |---|---|---|
-| `GEMINI_API_KEY` | Google Gemini (`gemini-2.5-flash`, retried once on `gemini-2.5-flash-lite` after a 404 or 429; change with `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`) | Free tier, rate limited. Get a key at https://aistudio.google.com/apikey |
+| `GEMINI_API_KEY` | Google Gemini: `gemini-2.5-flash-lite`, then `gemini-2.5-flash`, then `gemini-2.0-flash` after a 404 or 429 (each model has its own free quota; change with `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`) | Free tier, rate limited. https://aistudio.google.com/apikey |
+| `GROQ_API_KEY` | Groq, `llama-3.3-70b-versatile` (change with `GROQ_MODEL`) | Free tier, rate limited. https://console.groq.com/keys |
 | `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5`; change with `SAFFRON_MODEL`) | Paid per use |
 
-If both are set, Gemini is used; `SAFFRON_PROVIDER=claude` switches. When the free quota runs out, the
-assistant drops back to offline answers until it resets. Google may use free-tier prompts and replies to
-improve its products, and the assistant sends the visitor's journey summary (age, income, family) with each
-question, so use a paid key for real customer data.
+`SAFFRON_PROVIDER=gemini|groq|claude` puts one first. Free-tier providers may use prompts and replies to improve
+their products, and the assistant sends the visitor's journey summary (age, income, family) with each question,
+so use a paid key for real customer data.
 
-`/api/health` shows which is active (`model_provider`). Locally, the keys can also go in a `.env` file in the
-project root (it is git-ignored; real environment variables win). The server log says which model it found at
-startup (`[saffron] assistant model: ...`) and logs every Gemini error with its HTTP status and Google's
-message (`[saffron.gemini] ...`), never the key.
+**Page translation never uses these keys.** Strings a language file is missing are translated with free Google
+Translate (`deep-translator`, no key) and cached in `state/mt-cache/`; `SAFFRON_MT=off` turns that off. To bake
+translations into the language files instead, run `python tools/build_all_i18n.py`.
+
+`/api/health` shows the chain (`assistant_chain`) and the translation engine. Locally, the keys can also go in a
+`.env` file in the project root (it is git-ignored; real environment variables win). The server log lists the
+chain at startup (`[saffron] assistant: ...`) and logs every provider error with its HTTP status and message
+(`[saffron.gemini] ...`, `[saffron.groq] ...`), never the key.
 
 Advisor bookings are kept in `state/bookings.json`. On Render's free plan the disk resets on each deploy or
 restart, which suits a demo.
