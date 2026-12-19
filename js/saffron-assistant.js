@@ -172,7 +172,7 @@
     const App = window.SaffronApp;
     const note = $('#asError');
     note.textContent = '';
-    const needPerson = () => { note.textContent = T('as.need_details', null, 'Fill in Step 1 or open a sample family first.'); App.goTo(1); };
+    const needPerson = () => { note.textContent = T('as.need_details', null, 'Fill in Step 1 first.'); App.goTo(1); };
     switch (a.kind) {
       case 'open_section': {
         const m = /^stage-(\d)$/.exec(a.section || '');

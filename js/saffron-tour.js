@@ -1,6 +1,6 @@
 /* ==========================================================================
    insure by saffron — first-visit spotlight tour (Driver.js)
-   Five gentle steps over the stages, sample families and the questionnaire. Runs once on a first visit after
+   Four gentle steps over the stages and the questionnaire. Runs once on a first visit after
    the preloader docks, and any time from "Guide me" / "Take the tour".
    Add ?notour to the URL to skip the automatic run (demos, checks).
    ========================================================================== */
@@ -14,9 +14,6 @@
     { element: '.stage-nav', popover: { side: 'bottom', align: 'center',
       title: 'Four short steps',
       description: 'Your details, the cover your family would need, the plan that fits, then a free call with an advisor. Each step opens once the one before it is done.' } },
-    { element: '#personas', popover: { side: 'top', align: 'start',
-      title: 'Try it with a sample family',
-      description: 'Not ready to share your own details? Open one of these families to see how everything works. You can change any of their answers afterwards.' } },
     { element: '#q-about', popover: { side: 'top', align: 'start',
       title: 'Questions in plain words',
       description: 'If an answer looks off, we say which one and what to change, right next to it. Amounts are written in lakh and crore as you type.' } },

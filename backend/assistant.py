@@ -90,7 +90,7 @@ Rules:
 - Saffron Life and its plans are fictional and prices are illustrative; say so when you quote a price.
 - You are not a licensed advisor. For medical underwriting, tax or claims decisions, suggest booking an
   advisor. Don't give investment advice beyond what the catalogue says.
-- If the visitor hasn't filled in their details yet, say so kindly and offer to open Step 1 or a sample family.
+- If the visitor hasn't filled in their details yet, say so kindly and offer to open Step 1.
 """
 
 TOOLS = [
@@ -144,7 +144,7 @@ class Ctx:
         return self._rec
 
 
-NO_PERSON = {"error": "no_details", "message": "The visitor hasn't entered their details yet. Offer to open Step 1 (open_section stage-1) or a sample family."}
+NO_PERSON = {"error": "no_details", "message": "The visitor hasn't entered their details yet. Offer to open Step 1 (open_section stage-1)."}
 
 
 def t_assess(ctx: Ctx, _):
@@ -560,7 +560,7 @@ def _slug(term):
 
 
 def no_person():
-    return done([P("no_details", "Tell me a little about you first: fill in Step 1, or open a sample family, and I'll use your numbers.")],
+    return done([P("no_details", "Tell me a little about you first: fill in Step 1, and I'll use your numbers.")],
                 [{"kind": "open_section", "section": "stage-1", "label_key": "as.btn_start", "label": "Go to Step 1"}])
 
 

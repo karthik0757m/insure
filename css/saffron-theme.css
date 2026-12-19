@@ -1176,6 +1176,9 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(
 .lib-plan__more summary { cursor: pointer; font-weight: 500; }
 .lib-plan__more h4 { margin: 12px 0 4px; font-size: 0.9rem; }
 .lib-plan__more p { font-size: 0.9rem; color: var(--ink-soft); }
+.lib-plan__list { margin: 0; padding-inline-start: 18px; list-style: disc; font-size: 0.9rem; color: var(--ink-soft); }
+.lib-plan__list li + li { margin-top: 4px; }
+.lib-plan__list li::marker { color: var(--saffron-deep); }
 .lib-plan .btn { justify-self: start; }
 .lib-plan__why { font-size: 0.86rem; color: var(--saffron-deeper); }
 .lib-plan__why:empty { display: none; }

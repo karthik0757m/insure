@@ -197,7 +197,6 @@
   // ---------- boot ----------
   if (form) Form.mount(form);
   setStage(1);
-  renderPersonas();
   document.addEventListener('saffron:lang', () => document.querySelectorAll('[data-persona] [data-i18n]').forEach(e => window.SaffronI18n.apply(e.parentNode)));
   ping();
   document.addEventListener('click', e => {

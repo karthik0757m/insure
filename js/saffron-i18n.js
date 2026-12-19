@@ -26,7 +26,9 @@
   let lang = 'en';
   let mtUsable = true;        // off after a failed attempt, so renders don't keep retrying
   let laterTimer = 0;
+  let filling = false, pending = false;
   function later() {          // strings shown for the first time after a switch: translate them in one go
+    if (filling) { pending = true; return; }   // a batch run is going: pick up new strings when it ends, don't cancel it
     clearTimeout(laterTimer);
     laterTimer = setTimeout(async () => {
       const code = lang, gap = await fillGaps(code, names[code] || nameOf(code));
@@ -93,6 +95,27 @@
   let mtCheck = null;   // one /api/health call tells us whether the server can machine-translate
   const mtAvailable = () => (mtCheck = mtCheck || fetch(apiBase() + '/api/health').then(r => r.json()).then(j => !!j.machine_translation).catch(() => false));
 
+  // Long data-pack text (14 plans, 54 glossary entries) is sent in small batches, so each request stays well
+  // inside the server's limits and the model's output budget, and the page fills in batch by batch.
+  const BATCH_STRINGS = 40, BATCH_CHARS = 6000;
+  function batches(want) {
+    const out = []; let cur = {}, n = 0, chars = 0;
+    for (const [k, v] of Object.entries(want)) {
+      if (n && (n >= BATCH_STRINGS || chars + v.length > BATCH_CHARS)) { out.push(cur); cur = {}; n = 0; chars = 0; }
+      cur[k] = v; n++; chars += v.length;
+    }
+    if (n) out.push(cur);
+    return out;
+  }
+  function keep(code, strings) {
+    if (!strings || !Object.keys(strings).length) return;
+    register(code, strings, true);
+    try {
+      const prev = JSON.parse(localStorage.getItem(cacheKey(code)) || '{}');
+      localStorage.setItem(cacheKey(code), JSON.stringify(Object.assign(prev, strings)));
+    } catch (e) { /* storage full or private mode */ }
+  }
+
   async function fillGaps(code, name) {
     const d = dicts[code] || {};
     const want = {};
@@ -100,23 +123,32 @@
     if (!Object.keys(want).length) return { done: true };
     if (!(await mtAvailable())) { mtUsable = false; return { done: false, reason: 'mt_unavailable' }; }
     if (inflight) inflight.abort();
-    inflight = new AbortController();
+    const ctrl = inflight = new AbortController();
+    let machine = 0;
+    filling = true; pending = false;
     try {
-      const r = await fetch(apiBase() + '/api/translate', { method: 'POST', signal: inflight.signal, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang: code, language_name: name, strings: want }) });
-      const j = await r.json();
-      if (!r.ok) {
-        const reason = (j.errors && j.errors[0] && j.errors[0].code) || 'mt_failed';
-        mtUsable = false;   // don't retry on every render; the next language switch tries again
-        return { done: false, reason };
+      for (const part of batches(want)) {
+        const r = await fetch(apiBase() + '/api/translate', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang: code, language_name: name, strings: part }) });
+        const j = await r.json();
+        keep(code, j.strings);                       // a failed batch can still carry cached strings
+        machine += Object.keys(j.strings || {}).length;
+        if (!r.ok) {
+          mtUsable = false;   // don't retry on every render; the next language switch tries again
+          return { done: false, machine, reason: (j.errors && j.errors[0] && j.errors[0].code) || 'mt_failed' };
+        }
+        if (lang === code && j.strings && Object.keys(j.strings).length) refresh();   // show each batch as it lands
       }
-      register(code, j.strings, true);
-      try {
-        const prev = JSON.parse(localStorage.getItem(cacheKey(code)) || '{}');
-        localStorage.setItem(cacheKey(code), JSON.stringify(Object.assign(prev, j.strings)));
-      } catch (e) { /* storage full or private mode */ }
-      return { done: true, machine: Object.keys(j.strings).length };
-    } catch (e) { if (e.name !== 'AbortError') mtUsable = false; return { done: false, reason: e.name === 'AbortError' ? 'aborted' : 'mt_offline' }; }
+      return { done: true, machine };
+    } catch (e) {
+      if (e.name !== 'AbortError') mtUsable = false;
+      return { done: false, machine, reason: e.name === 'AbortError' ? 'aborted' : 'mt_offline' };
+    } finally {
+      if (inflight === ctrl) {
+        filling = false;
+        if (pending && lang === code && mtUsable) { pending = false; later(); }
+      }
+    }
   }
 
   const nameOf = code => { const l = LANGS.find(x => x[0] === code); return l ? l[2] : code; };
