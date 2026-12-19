@@ -17,6 +17,11 @@ from . import envfile
 envfile.load()
 
 DEFAULT_MODEL = "llama-3.3-70b-versatile"
+# Tried when the main model is rate limited (429), the request is too large for its per-minute token limit (413),
+# or the model fails (400 tool_use_failed, 404, 5xx). Each model has its own quota. GROQ_FALLBACK_MODEL=none: off.
+DEFAULT_FALLBACK = "llama-3.1-8b-instant"
+RETRY_ON = {400, 404, 413, 429, 500, 502, 503}
+LABELS = {"llama-3.3-70b-versatile": "Groq (Llama 3.3 70B)", "llama-3.1-8b-instant": "Groq (Llama 3.1 8B)"}
 BASE_URL = "https://api.groq.com/openai/v1"   # GROQ_BASE_URL overrides it (tests, proxies)
 
 
@@ -41,6 +46,15 @@ def model() -> str:
     return (os.environ.get("GROQ_MODEL") or DEFAULT_MODEL).strip()
 
 
+def fallback_models() -> list[str]:
+    m = (os.environ.get("GROQ_FALLBACK_MODEL") or DEFAULT_FALLBACK).strip()
+    return [] if m.lower() == "none" else [x.strip() for x in m.split(",") if x.strip()]
+
+
+def label(name: str) -> str:
+    return LABELS.get(name, f"Groq ({name})")
+
+
 def log(msg: str) -> None:
     k = key()
     if k:
@@ -59,11 +73,23 @@ def functions(tools: list[dict]) -> list[dict]:
     return out
 
 
-def chat(messages: list[dict], tools: list[dict] | None = None, max_tokens: int = 2000, timeout: float = 60.0,
-         _open=urllib.request.urlopen) -> dict:
-    """One chat-completions call → the first choice's message ({"role", "content", "tool_calls"?})
-    plus "finish_reason". Raises GroqError."""
-    k, name = key(), model()
+def chat(messages: list[dict], tools: list[dict] | None = None, max_tokens: int = 1024, timeout: float = 60.0,
+         _open=urllib.request.urlopen, models: list[str] | None = None) -> dict:
+    """Chat-completions call → the first choice's message ({"role", "content", "tool_calls"?}) plus
+    "finish_reason" and "model". On a model-level failure the fallback models are tried in turn (a bad key
+    stops at once). Raises the last GroqError."""
+    chain = list(dict.fromkeys(models or ([model()] + fallback_models())))
+    for i, name in enumerate(chain):
+        try:
+            return _call(name, messages, tools, max_tokens, timeout, _open)
+        except GroqError as e:
+            if i == len(chain) - 1 or e.status not in RETRY_ON:
+                raise
+            log(f"retrying on {chain[i + 1]} after {name} returned {e.status}")
+
+
+def _call(name, messages, tools, max_tokens, timeout, _open) -> dict:
+    k = key()
     if not k:
         raise GroqError(401, "no GROQ_API_KEY", name)
     body = {"model": name, "messages": messages, "max_tokens": max_tokens, "temperature": 0.3}
@@ -91,4 +117,5 @@ def chat(messages: list[dict], tools: list[dict] | None = None, max_tokens: int 
     choice = (data.get("choices") or [{}])[0]
     msg = dict(choice.get("message") or {})
     msg["finish_reason"] = choice.get("finish_reason")
+    msg["model"] = data.get("model") or name
     return msg

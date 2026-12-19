@@ -44,7 +44,7 @@ def test_chain_order_and_forcing(keys):
     assert llm.chain() == ["groq", "gemini"]
     keys.delenv("SAFFRON_PROVIDER")
     keys.delenv("GEMINI_API_KEY")
-    assert llm.chain() == ["groq"] and llm.name() == "Llama (Groq)"
+    assert llm.chain() == ["groq"] and llm.name() == "Groq (Llama 3.3 70B)"
     keys.setenv("SAFFRON_OFFLINE", "1")
     assert llm.chain() == [] and not llm.available()
 
@@ -89,16 +89,16 @@ def test_tool_loop_runs_engine_tools(keys):
 
     def fake_chat(messages, tools=None, **kw):
         calls.append([dict(m) for m in messages])
-        return {**script[len(calls) - 1]["choices"][0]["message"], "finish_reason": None}
+        return {**script[len(calls) - 1]["choices"][0]["message"], "finish_reason": None, "model": "llama-3.3-70b-versatile"}
 
     keys.setattr(groq, "chat", fake_chat)
     keys.delenv("GEMINI_API_KEY")
     r = assistant.answer("How much cover?", ARJUN)
-    assert r["mode"] == "model" and r["model"] == "Llama (Groq)" and r["reply"].startswith("Your family")
+    assert r["mode"] == "model" and r["model"] == "Groq (Llama 3.3 70B)" and r["reply"].startswith("Your family")
     tool_msg = calls[1][-1]
     assert tool_msg["role"] == "tool" and tool_msg["tool_call_id"] == "c1"
     assert "total_need" in json.loads(tool_msg["content"])          # the number came from the engine
-    assert calls[0][0]["role"] == "system"
+    assert calls[0][0]["role"] == "system" and "Features:" not in calls[0][0]["content"]   # the compact catalogue
 
 
 def test_gemini_quota_falls_to_groq_then_offline(keys, capsys):
@@ -116,3 +116,28 @@ def test_gemini_quota_falls_to_groq_then_offline(keys, capsys):
     assert r["mode"] == "offline" and [t["provider"] for t in r["tried"]] == ["gemini", "groq"]
     assert r["parts"][0]["key"] == "as.walk_intro"                  # the walkthrough still works with every key out of quota
     assert "answered offline after 2 provider(s)" in capsys.readouterr().err
+
+
+def test_groq_falls_back_to_its_second_model(keys, capsys):
+    urls = []
+
+    def fake_open(req, timeout):
+        body = json.loads(req.data)
+        urls.append(body["model"])
+        if body["model"] == "llama-3.3-70b-versatile":
+            raise urllib.error.HTTPError(req.full_url, 413, "x", {}, io.BytesIO(json.dumps(
+                {"error": {"message": "Request too large for model on tokens per minute (TPM): Limit 12000"}}).encode()))
+        return FakeHTTP({"model": body["model"], **completion({"content": "ok"})})
+
+    msg = groq.chat([{"role": "user", "content": "hi"}], _open=fake_open)
+    assert urls == ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"] and msg["model"] == "llama-3.1-8b-instant"
+    assert groq.label(msg["model"]) == "Groq (Llama 3.1 8B)"
+    assert "retrying on llama-3.1-8b-instant after llama-3.3-70b-versatile returned 413" in capsys.readouterr().err
+    urls.clear()
+
+    def bad_key(req, timeout):
+        urls.append(1)
+        raise urllib.error.HTTPError(req.full_url, 401, "x", {}, io.BytesIO(b'{"error":{"message":"Invalid API Key"}}'))
+    with pytest.raises(groq.GroqError):
+        groq.chat([{"role": "user", "content": "hi"}], _open=bad_key)
+    assert urls == [1]                                               # a bad key: no point trying another model

@@ -17,10 +17,11 @@ from . import envfile
 
 envfile.load()   # a local .env counts too; Render's own environment variables always win
 
-# Free-tier cascade. Flash-Lite first: it has the most free requests a day. Quotas are per model, so when one is
-# used up (429) or gone (404) the next one is tried. GEMINI_MODEL / GEMINI_FALLBACK_MODEL override the order.
-DEFAULT_MODEL = "gemini-2.5-flash-lite"
-DEFAULT_FALLBACK = "gemini-2.5-flash,gemini-2.0-flash"
+# Free-tier cascade. Quotas are per model, so when one is used up (429) or gone (404) the next one is tried;
+# after the last, the assistant moves on to Groq. GEMINI_MODEL / GEMINI_FALLBACK_MODEL override the order.
+# (gemini-2.0-flash is retired: Google answers 404 "no longer available".)
+DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_FALLBACK = "gemini-2.5-flash-lite"
 # Worth trying another model: bad request for this model, no access to it, missing, rate limited, overloaded.
 RETRY_ON = {400, 403, 404, 429, 500, 503}
 # ...unless Google says the problem is the account itself: no other model fixes these. (Not applied to 429:

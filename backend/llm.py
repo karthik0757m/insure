@@ -38,7 +38,7 @@ def _claude_ready() -> bool:
                 or os.environ.get("ANTHROPIC_PROFILE") or _profile_exists())
 
 
-NAMES = {"gemini": "Gemini", "groq": "Llama (Groq)", "claude": "Claude"}
+NAMES = {"gemini": "Gemini", "groq": "Groq (Llama 3.3 70B)", "claude": "Claude"}
 
 
 def chain() -> list[str]:

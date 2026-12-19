@@ -66,8 +66,8 @@ def test_request_shape(gem):
         return FakeHTTP(reply([{"text": "ok"}]))
 
     gemini.generate("Be kind.", [{"role": "user", "parts": [{"text": "hi"}]}], tools=assistant.TOOLS, _open=fake_open)
-    assert gemini.model() == "gemini-2.5-flash-lite"                 # most free requests a day
-    assert seen["url"].endswith("/v1beta/models/gemini-2.5-flash-lite:generateContent")
+    assert gemini.model() == "gemini-2.5-flash"
+    assert seen["url"].endswith("/v1beta/models/gemini-2.5-flash:generateContent")
     assert seen["headers"]["X-goog-api-key"] == "test-key"          # key in a header, never in the URL
     assert "key=" not in seen["url"]
     body = seen["body"]
@@ -104,7 +104,7 @@ def test_http_error_is_named_and_logged_without_the_key(gem, capsys):
         gemini.generate("s", [], _open=_http_error(400, "API key not valid: test-key"))
     assert e.value.status == 400
     err = capsys.readouterr().err
-    assert "gemini-2.5-flash-lite HTTP 400: API key not valid" in err and "test-key" not in err
+    assert "gemini-2.5-flash HTTP 400: API key not valid" in err and "test-key" not in err
 
 
 @pytest.mark.parametrize("code", [400, 404, 429, 503])
@@ -119,8 +119,8 @@ def test_model_level_errors_try_the_fallback_models(gem, capsys, code):
 
     resp = gemini.generate("s", [], _open=fake_open)
     assert gemini.text_of(resp["candidates"][0]["content"]) == "ok"
-    assert [u.split("/models/")[1] for u in urls] == ["gemini-2.5-flash-lite:generateContent", "gemini-2.5-flash:generateContent"]
-    assert f"retrying on gemini-2.5-flash after gemini-2.5-flash-lite returned {code}" in capsys.readouterr().err
+    assert [u.split("/models/")[1] for u in urls] == ["gemini-2.5-flash:generateContent", "gemini-2.5-flash-lite:generateContent"]
+    assert f"retrying on gemini-2.5-flash-lite after gemini-2.5-flash returned {code}" in capsys.readouterr().err
 
 
 def test_free_tier_cascade_order(gem):
@@ -128,13 +128,12 @@ def test_free_tier_cascade_order(gem):
 
     def fake_open(req, timeout):
         urls.append(req.full_url.split("/models/")[1].split(":")[0])
-        if len(urls) < 3:
+        if len(urls) < 2:
             return _http_error(404, "models/x is not found for API version v1beta")(req, timeout)
         return FakeHTTP(reply([{"text": "ok"}]))
 
     gemini.generate("s", [], _open=fake_open)
-    assert urls == ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
-    assert "gemini-3" not in gemini.DEFAULT_MODEL + gemini.DEFAULT_FALLBACK
+    assert urls == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
     gem.setenv("GEMINI_FALLBACK_MODEL", "none")
     assert gemini.fallback_models() == [] and gemini.fallback_model() == ""
 
@@ -150,7 +149,7 @@ def test_account_errors_and_exhausted_chains_do_not_loop(gem):
 
     with pytest.raises(gemini.GeminiError) as e:                     # a bad key: no other model would help
         gemini.generate("s", [], _open=count(400, "API key not valid. Please pass a valid API key."))
-    assert len(calls) == 1 and e.value.reason() == {"provider": "gemini", "status": 400, "model": "gemini-2.5-flash-lite",
+    assert len(calls) == 1 and e.value.reason() == {"provider": "gemini", "status": 400, "model": "gemini-2.5-flash",
                                                     "message": "API key not valid. Please pass a valid API key."}
     calls.clear()
     with pytest.raises(gemini.GeminiError):
@@ -159,11 +158,11 @@ def test_account_errors_and_exhausted_chains_do_not_loop(gem):
     calls.clear()
     with pytest.raises(gemini.GeminiError) as e:                     # every model limited: each tried once, then offline
         gemini.generate("s", [], _open=count(429))
-    assert len(calls) == 3 and e.value.status == 429 and e.value.model == "gemini-2.0-flash"
+    assert len(calls) == 2 and e.value.status == 429 and e.value.model == "gemini-2.5-flash-lite"
     calls.clear()
     with pytest.raises(gemini.GeminiError):                          # Google's quota text mentions billing: still a 429
         gemini.generate("s", [], _open=count(429, "You exceeded your current quota, please check your plan and billing details."))
-    assert len(calls) == 3
+    assert len(calls) == 2
     calls.clear()
     with pytest.raises(gemini.GeminiError):
         gemini.generate("s", [], _open=count(401))                   # not in RETRY_ON
@@ -273,3 +272,27 @@ def test_page_translation_never_spends_the_gemini_quota(gem, tmp_path):
     gem.setattr(googlemt, "translate_texts", lambda code, texts: ["नमस्ते {name}" for _ in texts])
     r = mt.translate("hi", "Hindi", {"a": "Hello {name}"})
     assert r["ok"] and r["strings"] == {"a": "नमस्ते {name}"}
+
+@pytest.mark.parametrize("status,msg", [(429, "You exceeded your current quota, please check your plan and billing details."),
+                                        (404, "This model models/gemini-2.0-flash is no longer available.")])
+def test_ask_model_fails_over_from_gemini_to_groq(gem, capsys, status, msg):
+    from backend import groq
+    gem.setenv("GROQ_API_KEY", "groq-key")
+    gem.setattr(llm, "_claude_ready", lambda: False)
+
+    def gemini_down(*a, **k):
+        raise gemini.GeminiError(status, msg, "gemini-2.5-flash-lite")
+    gem.setattr(gemini, "generate", gemini_down)
+    gem.setattr(groq, "chat", lambda messages, tools=None, **kw: {"role": "assistant", "content": "आपको ₹1.05 Cr कवर चाहिए।",
+                                                                 "model": "llama-3.3-70b-versatile"})
+    r = assistant.ask_model("मुझे कितना कवर चाहिए?", assistant.Ctx(ARJUN), "Hindi", [])
+    assert r["ok"] and r["mode"] == "model" and r["model"] == "Groq (Llama 3.3 70B)"
+    assert r["tried"] == [{"provider": "gemini", "status": status, "model": "gemini-2.5-flash-lite", "message": msg}]
+    assert "gemini failed, trying the next provider" in capsys.readouterr().err
+    a = assistant.answer("मुझे कितना कवर चाहिए?", ARJUN, "Hindi", [])          # the endpoint path too: never offline here
+    assert a["mode"] == "model" and a["model"] == "Groq (Llama 3.3 70B)"
+
+
+def test_default_cascade_has_no_retired_models():
+    assert gemini.DEFAULT_MODEL == "gemini-2.5-flash" and gemini.DEFAULT_FALLBACK == "gemini-2.5-flash-lite"
+    assert "2.0" not in gemini.DEFAULT_MODEL + gemini.DEFAULT_FALLBACK

@@ -46,8 +46,8 @@ the service's environment. It tries them in this order, and answers offline when
 
 | Key | Provider | Cost |
 |---|---|---|
-| `GEMINI_API_KEY` | Google Gemini: `gemini-2.5-flash-lite`, then `gemini-2.5-flash`, then `gemini-2.0-flash` after a 404 or 429 (each model has its own free quota; change with `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`) | Free tier, rate limited. https://aistudio.google.com/apikey |
-| `GROQ_API_KEY` | Groq, `llama-3.3-70b-versatile` (change with `GROQ_MODEL`) | Free tier, rate limited. https://console.groq.com/keys |
+| `GEMINI_API_KEY` | Google Gemini: `gemini-2.5-flash`, then `gemini-2.5-flash-lite` after a 404 or 429 (each model has its own free quota; change with `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`) | Free tier, rate limited. https://aistudio.google.com/apikey |
+| `GROQ_API_KEY` | Groq, `llama-3.3-70b-versatile`, then `llama-3.1-8b-instant` on a 413/429 (change with `GROQ_MODEL` and `GROQ_FALLBACK_MODEL`); sent a shorter catalogue to fit the free per-minute token limit | Free tier, rate limited. https://console.groq.com/keys |
 | `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5`; change with `SAFFRON_MODEL`) | Paid per use |
 
 `SAFFRON_PROVIDER=gemini|groq|claude` puts one first. Free-tier providers may use prompts and replies to improve

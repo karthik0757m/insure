@@ -55,14 +55,28 @@ def grounding() -> str:
     return "\n".join(lines)
 
 
-_GROUNDING = None
+def grounding_compact() -> str:
+    """A shorter catalogue for free tiers with small per-minute token limits (Groq): plan summaries and ages,
+    rider names, and the first sentence of each glossary entry. Prices and eligibility still come from tools."""
+    lines = ["# Saffron Life catalogue (fictional)", ""]
+    for p in DATA.products:
+        lines.append(f"- {p['product_name']} [{p['product_id']}], {p['product_type']}, ages {p['min_entry_age']}-{p['max_entry_age']}: "
+                     f"{p['plain_language_summary']}")
+    lines += ["", "# Riders"] + [f"- {r['rider_name']} [{r['rider_id']}]" for r in DATA.riders.values()]
+    lines += ["", "# Glossary ([IRDAI] = real Indian regulatory fact)"]
+    for g in DATA.glossary:
+        first = re.split(r"(?<=[.;])\s", plain(g["definition"]), maxsplit=1)[0][:160]
+        lines.append(f"- {g['term']}: {'[IRDAI] ' if g['irdai'] else ''}{first}")
+    return "\n".join(lines)
 
 
-def _ground():
-    global _GROUNDING
-    if _GROUNDING is None:
-        _GROUNDING = grounding()
-    return _GROUNDING
+_GROUNDING = {}
+
+
+def _ground(compact: bool = False):
+    if compact not in _GROUNDING:
+        _GROUNDING[compact] = grounding_compact() if compact else grounding()
+    return _GROUNDING[compact]
 
 
 RULES = """You are the Saffron assistant on "insure by saffron", a life-cover needs finder. You help one visitor
@@ -261,13 +275,31 @@ def _blocks(content):
     return out
 
 
-def ask_model(question: str, ctx: Ctx, language: str, history: list[dict], provider: str | None = None) -> dict:
-    provider = provider or llm.provider()
-    run = {"gemini": ask_gemini, "groq": ask_groq}.get(provider, ask_claude)
-    r = run(question, ctx, language, history)
-    if r.get("ok"):
-        r["model"] = llm.name(provider)
-    return r
+def ask_model(question: str, ctx: Ctx, language: str, history: list[dict], providers: list[str] | None = None) -> dict:
+    """Every configured provider in order (Gemini, then Groq, then Claude). A provider that raises (quota, retired
+    model, network) or gives no answer is logged and the next one is tried at once. → the first good reply,
+    with "tried" listing the failures before it; or {"ok": False, "tried": [...]} when all of them failed."""
+    tried = []
+    for p in (llm.chain() if providers is None else providers):
+        run = {"gemini": ask_gemini, "groq": ask_groq}.get(p, ask_claude)
+        attempt = Ctx(ctx.state)                     # fresh: buttons from a failed attempt are not kept
+        try:
+            r = run(question, attempt, language, history)
+        except Exception as e:
+            why = e.reason() if isinstance(e, (gemini.GeminiError, groq.GroqError)) else \
+                {"provider": p, "status": getattr(e, "status_code", None), "message": f"{type(e).__name__}: {str(e)[:200]}"}
+            tried.append(why)
+            print(f"[saffron.assistant] {p} failed, trying the next provider: {json.dumps(why, ensure_ascii=False)}", file=sys.stderr, flush=True)
+            continue
+        if r.get("ok") and r.get("reply"):
+            r["model"] = r.pop("model_label", None) or llm.name(p)
+            if tried:
+                r["tried"] = tried
+                r["fallback_reason"] = tried[0]
+            return r
+        tried.append({"provider": p, "reason": r.get("reason", "empty")})
+        print(f"[saffron.assistant] {p} gave no answer ({r.get('reason', 'empty')}), trying the next provider", file=sys.stderr, flush=True)
+    return {"ok": False, "tried": tried}
 
 
 def _run_tool(ctx: Ctx, name: str, args: dict):
@@ -313,17 +345,22 @@ def ask_gemini(question: str, ctx: Ctx, language: str, history: list[dict]) -> d
 
 
 def ask_groq(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
-    system = RULES.format(language=language) + "\n\n" + _ground() + "\n\nCurrent journey: " + state_note(ctx)
+    # compact catalogue: Groq's free tier counts tokens per minute, and the tool loop resends the prompt each step
+    system = RULES.format(language=language) + "\n\n" + _ground(compact=True) + "\n\nCurrent journey: " + state_note(ctx)
     messages = [{"role": "system", "content": system}]
     messages += [{"role": m["role"], "content": str(m["text"]).strip()[:1200]} for m in history[-8:]
                  if m.get("role") in ("user", "assistant") and str(m.get("text") or "").strip()]
     messages.append({"role": "user", "content": question.strip()})
+    models = None
     for _ in range(MAX_TURNS):
-        msg = groq.chat(messages, tools=TOOLS)
+        msg = groq.chat(messages, tools=TOOLS, models=models)
+        models = [msg.get("model")] if msg.get("model") else None    # stay on the model that answered
         calls = msg.get("tool_calls") or []
         if not calls:
             text = (msg.get("content") or "").strip()
-            return {"ok": True, "reply": text, "actions": ctx.actions, "mode": "model"} if text else {"ok": False, "reason": "empty"}
+            if not text:
+                return {"ok": False, "reason": "empty"}
+            return {"ok": True, "reply": text, "actions": ctx.actions, "mode": "model", "model_label": groq.label(msg.get("model") or groq.model())}
         messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
         for c in calls:
             fn = c.get("function") or {}
@@ -756,30 +793,20 @@ def done(parts, actions):
 # ---------------- entry point ----------------
 
 def answer(question: str, state: dict | None, language: str = "English", history: list | None = None) -> dict:
-    """Each provider in llm.chain() in turn (Gemini, then Groq, then Claude); when all fail or none is set,
-    the offline answer. fallback_reason says why the first one failed; tried lists every attempt."""
+    """ask_model over every configured provider; when all fail or none is set, the offline answer.
+    fallback_reason is the first failure; tried lists every one (the page logs them all)."""
     ctx = Ctx(state or {})
     tried = []
-    for p in llm.chain():
-        try:
-            r = ask_model(question, Ctx(state or {}), language, history or [], provider=p)
-            if r.get("ok") and r.get("reply"):
-                if tried:
-                    r["fallback_reason"] = tried[0]
-                    r["tried"] = tried
-                return r
-            tried.append({"provider": p, "reason": r.get("reason", "empty")})
-        except Exception as e:  # network, auth, rate limit: try the next provider
-            if isinstance(e, (gemini.GeminiError, groq.GroqError)):
-                why = e.reason()
-            else:
-                why = {"provider": p, "status": getattr(e, "status_code", None), "message": f"{type(e).__name__}: {str(e)[:200]}"}
-            tried.append(why)
-            print(f"[saffron.assistant] {p} failed: {json.dumps(why, ensure_ascii=False)}", file=sys.stderr, flush=True)
+    if llm.chain():
+        r = ask_model(question, ctx, language, history or [])
+        if r.get("ok"):
+            return r
+        tried = r.get("tried", [])
     fallback = vary(offline(question, ctx), ctx, history or [])
     if tried:
-        fallback["note"] = tried[-1].get("reason") if isinstance(tried[-1].get("reason"), str) else "model_error"
+        last = tried[-1].get("reason")
+        fallback["note"] = last if isinstance(last, str) else "model_error"
         fallback["fallback_reason"] = tried[0]
         fallback["tried"] = tried
-        print(f"[saffron.assistant] answered offline after {len(tried)} provider(s)", file=sys.stderr, flush=True)
+        print(f"[saffron.assistant] answered offline after {len(tried)} provider(s): {json.dumps(tried, ensure_ascii=False)}", file=sys.stderr, flush=True)
     return fallback
