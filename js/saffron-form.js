@@ -41,7 +41,7 @@
       { name: 'employment_type', kind: 'select', label: 'Type of work', options: EMPLOYMENT },
       { name: 'occupation', kind: 'text', label: 'What you do', optional: true, max: 60, hint: 'For example: teacher, driver, data analyst.' },
       { name: 'annual_income_inr', kind: 'money', label: 'Your yearly income', min: 0, max: 1e9,
-        hint: v => notWorking(v) ? 'Enter 0 if you have no income of your own. A pension counts.' : 'Before tax, from all your work.',
+        hint: v => notWorking(v) ? ['hint_none', 'Enter 0 if you have no income of your own. A pension counts.'] : ['hint', 'Before tax, from all your work.'],
         rule: v => (!notWorking(v) && v.employment_type && v.annual_income_inr === 0)
           ? T('err.income_zero', null, 'You chose a working role but ₹0 income. Enter your income, or choose homemaker.') : null },
       { name: 'expected_income_growth_pct', kind: 'pct', label: 'Expected yearly pay rise', optional: true, min: 0, max: 30, placeholder: '6',
@@ -99,7 +99,15 @@
   const el = (tag, attrs = {}, html = '') => { const n = document.createElement(tag); for (const k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]); if (html) n.innerHTML = html; return n; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const key = n => 'f.' + n;
-  const hintOf = f => typeof f.hint === 'function' ? f.hint(values) : f.hint;
+  // a hint that changes with the answers returns [key suffix, English], so each wording has its own translation
+  const hintPair = f => { const h = typeof f.hint === 'function' ? f.hint(values) : f.hint; return Array.isArray(h) ? h : ['hint', h]; };
+  const hintOf = f => hintPair(f)[1];
+  function setHint(h, f) {
+    const [suffix, en] = hintPair(f);
+    if (!en) { h.textContent = ''; delete h.dataset.i18n; return; }
+    h.dataset.i18n = key(f.name) + '.' + suffix; h.dataset.i18nEn = en;
+    h.textContent = T(h.dataset.i18n, null, en);
+  }
 
   function fieldShell(f) {
     const id = 'f-' + f.name;
@@ -119,8 +127,7 @@
 
   function tail(wrap, f, id) {
     const h = el('p', { class: 'field__hint', id: id + '-hint' });
-    h.textContent = hintOf(f) ? T(key(f.name) + '.hint', null, hintOf(f)) : '';
-    if (hintOf(f) && typeof f.hint === 'string') { h.dataset.i18n = key(f.name) + '.hint'; h.dataset.i18nEn = f.hint; }
+    setHint(h, f);
     if (f.kind === 'money') wrap.append(el('p', { class: 'field__words', id: id + '-words', 'aria-hidden': 'true' }));
     wrap.append(h, el('p', { class: 'field__error', id: id + '-err', 'aria-live': 'polite' }));
   }
@@ -144,7 +151,7 @@
     } else if (f.kind === 'select') {
       const sel = el('select', { id, name: f.name });
       describe(sel, id);
-      if (!f.def) sel.append(el('option', { value: '' }, esc(T('f.choose', null, 'Choose…'))));
+      if (!f.def) sel.append(el('option', { value: '', 'data-i18n': 'f.choose' }, esc(T('f.choose', null, 'Choose…'))));
       f.options.forEach(([v, l]) => sel.append(el('option', { value: v, 'data-i18n': f.name === 'preferred_language' ? null : `opt.${f.name}.${v}` }, esc(f.name === 'preferred_language' ? l : T(`opt.${f.name}.${v}`, null, l)))));
       if (f.def) sel.value = f.def;
       wrap.append(el('div', { class: 'input input--select' }));
@@ -504,7 +511,7 @@
       w.hidden = !show;
       if (!show) setError(f.name, null);
       const h = w.querySelector(':scope > .field__hint');
-      if (h && typeof f.hint === 'function') h.textContent = T(key(f.name) + '.hint', null, hintOf(f));
+      if (h && typeof f.hint === 'function') setHint(h, f);
     });
   }
 
@@ -622,6 +629,7 @@
   document.addEventListener('saffron:lang', () => {
     if (!form) return;
     window.SaffronI18n.apply(form);
+    values = collect(); refreshVisibility();             // hints that depend on the answers, in the new language
     const shown = new Set([...form.querySelectorAll('[aria-invalid="true"]')].map(e => (e.closest('[data-field]') || {}).dataset && e.closest('[data-field]').dataset.field).filter(Boolean));
     SCHEMA.forEach(g => (g.fields || []).forEach(f => { if (shown.has(f.name)) check(f); }));
     form.querySelectorAll('input[data-money], input[inputmode="numeric"]').forEach(i => i.value && syncWords(i));

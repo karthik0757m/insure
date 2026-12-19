@@ -24,7 +24,18 @@
   const meta = {};             // lang → _meta from the file
   const seen = {};             // key → English, filled as the page runs (tools/i18n_build.py uses it)
   let lang = 'en';
-  let mtUsable = true;        // off after a failed attempt, so renders don't keep retrying
+  // After a failed attempt machine translation pauses, then tries again by itself: 30 s, doubling up to
+  // 5 minutes. It never switches itself off for good.
+  let mtRetryAt = 0, mtWait = 30000, mtRetryTimer = 0;
+  const mtUsable = () => Date.now() >= mtRetryAt;
+  function mtFailed() {
+    mtRetryAt = Date.now() + mtWait;
+    mtWait = Math.min(mtWait * 2, 300000);
+    mtCheck = null;                                       // ask the server again next time (a key may have been added)
+    clearTimeout(mtRetryTimer);
+    mtRetryTimer = setTimeout(() => { if (lang !== 'en') later(); }, mtRetryAt - Date.now() + 50);
+  }
+  function mtWorked() { mtRetryAt = 0; mtWait = 30000; }
   let laterTimer = 0;
   let filling = false, pending = false;
   function later() {          // strings shown for the first time after a switch: translate them in one go
@@ -48,7 +59,7 @@
     if (s != null && (String(s).match(/\{(\w+)\}/g) || []).some(m => !vars || vars[m.slice(1, -1)] == null)) s = null;
     if (s == null) {
       s = english != null ? english : (dicts.en[key] != null ? dicts.en[key] : key);
-      if (lang !== 'en' && english != null && mtUsable) later();
+      if (lang !== 'en' && english != null && mtUsable()) later();
     }
     return fill(s, vars);
   }
@@ -121,7 +132,8 @@
     const want = {};
     for (const [k, v] of Object.entries(seen)) if (d[k] == null && /[A-Za-z]/.test(v)) want[k] = v;
     if (!Object.keys(want).length) return { done: true };
-    if (!(await mtAvailable())) { mtUsable = false; return { done: false, reason: 'mt_unavailable' }; }
+    if (!mtUsable()) return { done: false, reason: 'mt_waiting' };
+    if (!(await mtAvailable())) { mtFailed(); return { done: false, reason: 'mt_unavailable' }; }
     if (inflight) inflight.abort();
     const ctrl = inflight = new AbortController();
     let machine = 0;
@@ -135,19 +147,20 @@
         machine += Object.keys(j.strings || {}).length;
         if (!r.ok) {
           if (j.fallback_reason) console.warn('[saffron] machine translation failed:', j.fallback_reason);
-          mtUsable = false;   // don't retry on every render; the next language switch tries again
+          mtFailed();         // pause, then retry by itself
           return { done: false, machine, reason: (j.errors && j.errors[0] && j.errors[0].code) || 'mt_failed' };
         }
         if (lang === code && j.strings && Object.keys(j.strings).length) refresh();   // show each batch as it lands
       }
+      mtWorked();
       return { done: true, machine };
     } catch (e) {
-      if (e.name !== 'AbortError') mtUsable = false;
+      if (e.name !== 'AbortError') mtFailed();
       return { done: false, machine, reason: e.name === 'AbortError' ? 'aborted' : 'mt_offline' };
     } finally {
       if (inflight === ctrl) {
         filling = false;
-        if (pending && lang === code && mtUsable) { pending = false; later(); }
+        if (pending && lang === code && mtUsable()) { pending = false; later(); }
       }
     }
   }
@@ -158,7 +171,7 @@
   async function setLang(code, opts = {}) {
     code = String(code || 'en').toLowerCase().trim();
     if (opts.name) names[code] = opts.name;
-    mtUsable = true;
+    mtWorked();
     await loadFile(code);
     lang = code;
     const html = document.documentElement;
