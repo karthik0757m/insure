@@ -1567,3 +1567,36 @@ body.is-inspect .skip-link { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* ============ voice tools: highlight to hear, speak into a field (js/saffron-voice-tools.js) ============ */
+.vt-pill {
+  position: fixed; z-index: 60; top: 0; left: 0;
+  display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 20px; background: var(--ink); color: var(--alabaster);
+  box-shadow: 0 12px 24px -12px rgba(17, 19, 21, 0.55);
+  cursor: pointer; transition: background-color 160ms ease, opacity 160ms ease;
+}
+.vt-pill[hidden] { display: none; }
+.vt-pill svg { width: 18px; height: 18px; }
+.vt-pill svg path:last-child { color: #FDBA74; }                      /* warm sound waves on the dark pill */
+.vt-pill:hover { background: #26292C; }
+.vt-pill.is-speaking { background: var(--saffron-deep); }
+.vt-pill.is-speaking svg rect { color: #fff; }
+.vt-pill:focus-visible { outline: 2px solid var(--saffron-deep); outline-offset: 3px; }
+body.is-preloading .vt-pill { display: none; }
+
+.vt-mic {
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  margin-inline: 2px 6px; border: 0; border-radius: 16px; background: transparent; color: var(--ink-mute);
+  cursor: pointer; transition: background-color 160ms ease, color 160ms ease;
+}
+.vt-mic svg { width: 18px; height: 18px; }
+.vt-mic:hover { background: var(--sand); color: var(--ink); }
+.vt-mic:focus-visible { outline: 2px solid var(--saffron-deep); outline-offset: 1px; }
+.vt-mic.is-listening { background: #C2620A; color: #fff; animation: vt-pulse 1.4s ease-out infinite; }
+@keyframes vt-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(194, 98, 10, 0.45); }
+  100% { box-shadow: 0 0 0 10px rgba(194, 98, 10, 0); }
+}
+.input--mic input { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .vt-mic.is-listening { animation: none; } }

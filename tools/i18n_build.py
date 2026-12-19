@@ -111,8 +111,8 @@ def main():
             en.setdefault(m.group(1), m.group(3).replace("\\'", "'").replace('\\"', '"'))
     # assistant strings: the offline answers are keyed by the engine, so no script names them literally
     sys.path.insert(0, str(ROOT / "tools"))
-    import i18n_assistant, i18n_assistant_more, i18n_library
-    for mod in (i18n_assistant, i18n_assistant_more, i18n_library):
+    import i18n_assistant, i18n_assistant_more, i18n_library, i18n_voice
+    for mod in (i18n_assistant, i18n_assistant_more, i18n_library, i18n_voice):
         for k, v in zip(mod.KEYS, mod.T["en"].split("\n")):
             en.setdefault(k, v)
     try:

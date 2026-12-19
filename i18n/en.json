@@ -748,5 +748,13 @@
 "lib.nonpar": "Non-participating",
 "lib.irdai_title": "A real Indian regulatory rule",
 "as.jargon": "Jargon is the special wording insurers use, like sum assured, rider or free-look period. The Learn section explains 54 of these words in plain language, and you can ask me about any of them.",
-"as.suggest": "I'm answering offline right now, so I can't cover that exactly. These are the closest topics I know; tap one, or ask about your cover, a plan's price or any plan by name."
+"as.suggest": "I'm answering offline right now, so I can't cover that exactly. These are the closest topics I know; tap one, or ask about your cover, a plan's price or any plan by name.",
+"vt.read": "Read the selected text aloud",
+"vt.stop": "Stop reading",
+"vt.mic": "Speak into this field",
+"vt.mic_stop": "Stop listening",
+"vt.listening": "Listening",
+"vt.no_number": "Couldn't catch a number. Please try again.",
+"vt.no_voice": "There is no voice for this language on this device.",
+"vt.mic_blocked": "The microphone is blocked. Allow it in the browser to speak into fields."
 }
