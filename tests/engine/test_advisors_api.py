@@ -102,3 +102,23 @@ def test_case_summary_lists_the_sandbox_choice_readably():
     assert "Saffron Kesaro Term: ₹1,05,00,000 for 29 years, paying regular · ₹1,984 monthly" in t
     assert "+ Critical Illness Rider: ₹31,50,000 · ₹992" in t and "Adjusted by the engine: Rider lowered" in t
     assert "{" not in t
+
+
+def test_bookings_start_from_today_on_the_same_weekdays(monkeypatch):
+    from datetime import date, datetime
+    from backend import advisors
+    from backend.data import DATA
+    monkeypatch.setenv("SAFFRON_TODAY", "2026-12-19")                  # a Saturday, after the pack's two weeks
+    assert advisors.shift_days() == 56 and advisors.start_date() == "2026-12-21"
+    adv = DATA.advisors[0]
+    slots = advisors.open_slots(adv["advisor_id"])
+    assert slots and all(s["slot_start"] >= "2026-12-21T" for s in slots)
+    pack = {s["slot_id"]: s for s in DATA.slots}
+    for s in slots:                                                     # same weekday and time as in the pack
+        a, b = datetime.fromisoformat(s["slot_start"]), datetime.fromisoformat(pack[s["slot_id"]]["slot_start"])
+        assert a.weekday() == b.weekday() and a.time() == b.time() and (a - b).days == 56
+    r = advisors.book(slots[0]["slot_id"], "Test Visitor", adv["consultation_modes"][0])
+    assert r["ok"] and r["booking"]["slot_start"] == slots[0]["slot_start"]
+    advisors.reset_bookings()
+    monkeypatch.setenv("SAFFRON_TODAY", "2026-10-01")                  # before the pack starts: no shift
+    assert advisors.shift_days() == 0 and advisors.start_date() == "2026-10-26"

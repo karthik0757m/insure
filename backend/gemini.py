@@ -18,8 +18,12 @@ from . import envfile
 envfile.load()   # a local .env counts too; Render's own environment variables always win
 
 DEFAULT_MODEL = "gemini-2.5-flash"
-DEFAULT_FALLBACK = "gemini-2.5-flash-lite"
-RETRY_ON = {404, 429}        # model missing or free-tier quota used up: try the fallback model once
+DEFAULT_FALLBACK = "gemini-2.5-flash-lite,gemini-3.6-flash"   # tried in order; 3.6 Flash is Google's current stable free model
+# Worth trying another model: bad request for this model, no access to it, missing, rate limited, overloaded.
+RETRY_ON = {400, 403, 404, 429, 500, 503}
+# ...unless Google says the problem is the account itself: no other model fixes these.
+import re as _re
+ACCOUNT_PROBLEM = _re.compile(r"api[ _]?key|location is not supported|billing|permission_denied|consumer|suspended", _re.I)
 BASE_URL = "https://generativelanguage.googleapis.com"   # GEMINI_BASE_URL overrides it (tests, proxies)
 URL = "{base}/v1beta/models/{model}:generateContent"
 # finishReason / blockReason values that mean the model declined: answer offline instead
@@ -29,9 +33,15 @@ BLOCKED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "I
 class GeminiError(RuntimeError):
     """HTTP or quota failure. status 429 means the free-tier rate limit was hit."""
 
-    def __init__(self, status: int, message: str):
+    def __init__(self, status: int, message: str, model: str = ""):
         super().__init__(f"Gemini {status}: {message}")
         self.status = status
+        self.message = message
+        self.model = model
+
+    def reason(self) -> dict:
+        """Safe to show: status, model and Google's own message (never the key)."""
+        return {"provider": "gemini", "status": self.status, "model": self.model, "message": self.message}
 
 
 def key() -> str:
@@ -42,10 +52,18 @@ def model() -> str:
     return (os.environ.get("GEMINI_MODEL") or DEFAULT_MODEL).strip()
 
 
-def fallback_model() -> str:
-    """GEMINI_FALLBACK_MODEL=none turns the retry off."""
+def fallback_models() -> list[str]:
+    """GEMINI_FALLBACK_MODEL: comma-separated models to try in order; "none" turns the retry off."""
     m = (os.environ.get("GEMINI_FALLBACK_MODEL") or DEFAULT_FALLBACK).strip()
-    return "" if m.lower() == "none" else m
+    if m.lower() == "none":
+        return []
+    return [x.strip() for x in m.split(",") if x.strip()]
+
+
+def fallback_model() -> str:
+    """The first fallback model ("" when retries are off)."""
+    f = fallback_models()
+    return f[0] if f else ""
 
 
 def log(msg: str) -> None:
@@ -95,24 +113,25 @@ def thinking(name: str) -> dict:
 
 def generate(system: str, contents: list[dict], tools: list[dict] | None = None, json_schema: dict | None = None,
              max_tokens: int = 4000, timeout: float = 60.0, _open=urllib.request.urlopen) -> dict:
-    """One generateContent call, retried once on the fallback model after a 404 or 429.
-    Returns the parsed JSON response; raises GeminiError when both fail."""
-    first = model()
-    try:
-        return _call(first, system, contents, tools, json_schema, max_tokens, timeout, _open)
-    except GeminiError as e:
-        second = fallback_model()
-        if e.status not in RETRY_ON or not second or second == first:
-            raise
-        log(f"retrying on {second} after {first} returned {e.status}")
-        return _call(second, system, contents, tools, json_schema, max_tokens, timeout, _open)
+    """One generateContent call. On a model-level failure (RETRY_ON) each fallback model is tried in turn;
+    account-level failures (bad key, unsupported region, billing) stop at once. Raises the last GeminiError."""
+    chain = [model()] + [m for m in fallback_models() if m != model()]
+    chain = list(dict.fromkeys(chain))
+    for i, name in enumerate(chain):
+        try:
+            return _call(name, system, contents, tools, json_schema, max_tokens, timeout, _open)
+        except GeminiError as e:
+            last = i == len(chain) - 1
+            if last or e.status not in RETRY_ON or ACCOUNT_PROBLEM.search(e.message or ""):
+                raise
+            log(f"retrying on {chain[i + 1]} after {name} returned {e.status}")
 
 
 def _call(name, system, contents, tools, json_schema, max_tokens, timeout, _open) -> dict:
     k = key()
     if not k:
         log("no GEMINI_API_KEY set")
-        raise GeminiError(401, "no GEMINI_API_KEY")
+        raise GeminiError(401, "no GEMINI_API_KEY", name)
     cfg = {"maxOutputTokens": max_tokens, **thinking(name)}
     if json_schema:
         cfg["responseMimeType"] = "application/json"
@@ -132,10 +151,10 @@ def _call(name, system, contents, tools, json_schema, max_tokens, timeout, _open
             msg = ""
         msg = (msg or str(e.reason))[:300]
         log(f"{name} HTTP {e.code}: {msg}")
-        raise GeminiError(e.code, msg) from None
+        raise GeminiError(e.code, msg, name) from None
     except (urllib.error.URLError, TimeoutError, OSError) as e:   # DNS, TLS, timeout
         log(f"{name} network error: {type(e).__name__}: {str(e)[:200]}")
-        raise GeminiError(0, f"network error ({type(e).__name__})") from None
+        raise GeminiError(0, f"network error ({type(e).__name__})", name) from None
 
 
 def candidate(resp: dict) -> tuple[dict | None, str]:

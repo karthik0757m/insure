@@ -1,6 +1,6 @@
 /* insure by saffron — Stage 4: talk it through with an advisor.
    Advisors are ranked language first, then the need that matches your plan, then rating. Only bookable
-   slots are shown (working days, inside the shift, never in lunch, from the demo date 2026-10-26).
+   slots are shown (working days, inside the shift, never in lunch, from today; the engine moves the data pack's two-week calendar forward to the next Monday).
    Booking is one request; if someone else took the slot meanwhile (409) the slots reload and you pick
    again. After booking: a downloadable case summary for you and the advisor. Nothing here is pre-ticked. */
 (function () {

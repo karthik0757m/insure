@@ -91,6 +91,11 @@ Rules:
 - You are not a licensed advisor. For medical underwriting, tax or claims decisions, suggest booking an
   advisor. Don't give investment advice beyond what the catalogue says.
 - If the visitor hasn't filled in their details yet, say so kindly and offer to open Step 1.
+- Answer any general question directly, even one that isn't about their own numbers: what a word means
+  ("what is jargon", "what is a rider"), how a plan works ("explain Kesaro Return"), how claims or the free-look
+  period work. Use the glossary and catalogue below for these; call a tool only when the answer depends on
+  the visitor's own details, prices, eligibility, a life change or advisors. Never answer "I didn't catch
+  that": if a question is unclear, give your best helpful reading of it and ask one short follow-up.
 """
 
 TOOLS = [
@@ -207,7 +212,7 @@ def t_advisors(ctx: Ctx, i):
         slots = advisors.open_slots(a["advisor_id"])
         out.append({"advisor_id": a["advisor_id"], "name": a["advisor_name"], "languages": a["languages"], "rating": a.get("rating"),
                     "years": a.get("years_experience"), "next_slot": slots[0]["slot_start"] if slots else None})
-    return {"advisors": out, "note": "Booking date is the demo date, 2026-10-26 onwards."}
+    return {"advisors": out, "note": f"Bookable from {advisors.start_date()} onwards."}
 
 
 def t_action(ctx: Ctx, i):
@@ -273,11 +278,17 @@ def _run_tool(ctx: Ctx, name: str, args: dict):
 
 def ask_gemini(question: str, ctx: Ctx, language: str, history: list[dict]) -> dict:
     system = RULES.format(language=language) + "\n\n" + _ground() + "\n\nCurrent journey: " + state_note(ctx)
-    contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": str(m["text"])[:1200]}]}
-                for m in history[-8:] if m.get("role") in ("user", "assistant") and m.get("text")]
-    while contents and contents[0]["role"] != "user":
-        contents.pop(0)
-    contents.append({"role": "user", "parts": [{"text": question}]})
+    contents = []
+    turns = [("model" if m["role"] == "assistant" else "user", str(m["text"]).strip()[:1200])
+             for m in history[-8:] if m.get("role") in ("user", "assistant") and str(m.get("text") or "").strip()]
+    for role, text in turns + [("user", question.strip())]:
+        if not contents and role != "user":
+            continue                                   # Google wants the conversation to open with the visitor
+        if contents and contents[-1]["role"] == role:  # and turns to alternate: merge back-to-back turns
+            if contents[-1]["parts"][0]["text"] != text:
+                contents[-1]["parts"][0]["text"] += "\n" + text
+            continue
+        contents.append({"role": role, "parts": [{"text": text}]})
     for _ in range(MAX_TURNS):
         content, status = gemini.candidate(gemini.generate(system, contents, tools=TOOLS))
         if status == "blocked":
@@ -344,17 +355,122 @@ def _norm(s):
     return re.sub(r"[^a-z0-9 ]+", " ", s.lower())
 
 
+STOP = {"what", "is", "a", "an", "the", "does", "do", "mean", "means", "meaning", "of", "explain", "tell", "me", "about",
+        "how", "my", "in", "to", "and", "for", "on", "it", "this", "that", "i", "you", "can", "please", "word", "term",
+        "kya", "hai", "hota", "matlab", "ka", "ki", "ke", "with", "are", "was", "be", "its"}
+# Everyday words people use for glossary terms (term names as in docs/glossary.md)
+SYNONYMS = {
+    "tenure": "Policy term", "duration": "Policy term", "beneficiary": "Nominee", "sum insured": "Sum assured (SA), or cover",
+    "cover amount": "Sum assured (SA), or cover", "lapse": "Lapse and revival", "lapsed": "Lapse and revival",
+    "revive": "Lapse and revival", "cooling off": "Free-look period", "cancel": "Free-look period", "money back": "Survival benefit",
+    "refund": "Return of premium (ROP) term", "premium back": "Return of premium (ROP) term",
+    "return of premium": "Return of premium (ROP) term", "rop": "Return of premium (ROP) term", "nav": "Fund / NAV",
+    "hlv": "Human Life Value (HLV)", "add on": "Rider", "addon": "Rider", "csr": "Claim settlement ratio",
+    "employer cover": "Group term life (employer cover)", "office insurance": "Group term life (employer cover)",
+    "funeral": "Final expenses", "contestable": "Policy cannot be contested after 3 years", "section 45": "Policy cannot be contested after 3 years",
+    "bonus": "Bonus", "medical test": "Underwriting", "medicals": "Underwriting",
+}
+DEFINE = r"\bwhat('s| is| are| does)\b|\bwhats\b|\bmean(s|ing)?\b|\bexplain\b|\bdefine\b|kya (hai|hota)|matlab"
+PERSONAL = r"\b(my|mine|me|i|our|we|mera|meri|mujhe)\b"
+GENERIC = {"plan", "cover", "insurance", "life", "term", "policy", "benefit", "period", "charge", "value", "rate"}
+JARGON = r"\bjargon\b|insurance (words|terms|language)|\bglossary\b|difficult words|technical words|hard words"
+
+
+def _stem(w: str) -> str:
+    for suf in ("ies", "ing", "ed", "es", "s"):
+        if len(w) > 4 and w.endswith(suf):
+            return w[: -len(suf)] + ("y" if suf == "ies" else "")
+    return w
+
+
+def _words(text: str) -> set[str]:
+    """Content words of a question (filler like "what is the term for" dropped)."""
+    return {_stem(w) for w in _norm(text).split() if w not in STOP and len(w) > 1}
+
+
+def _term_words(text: str) -> set[str]:
+    """Every word of a glossary name counts, so "cover" alone doesn't match "Increasing cover term"."""
+    return {_stem(w) for w in _norm(text).split() if w not in {"a", "an", "the", "of", "or", "and"} and len(w) > 1}
+
+
+def _term(name: str):
+    return next((g for g in DATA.glossary if g["term"].lower() == name.lower()), None)
+
+
+def _close(word: str, vocab: set[str]) -> bool:
+    import difflib
+    return word in vocab or (len(word) >= 5 and bool(difflib.get_close_matches(word, vocab, n=1, cutoff=0.84)))
+
+
 def _glossary_hit(q: str):
-    qw = set(_norm(q).split()) - {"what", "is", "a", "an", "the", "does", "mean", "meaning", "of", "explain", "tell", "me", "about", "how", "my", "in"}
-    best, score = None, 0
+    """The glossary entry the question is about: everyday synonyms first, then term words (typos forgiven)."""
+    nq = " " + _norm(q) + " "
+    for phrase, name in SYNONYMS.items():
+        if f" {phrase} " in nq:
+            g = _term(name)
+            if g:
+                return g
+    qw = _words(q)
+    best, score = None, 0.0
     for g in DATA.glossary:
-        tw = set(_norm(g["term"]).split())
-        s = len(qw & tw) / max(1, len(tw))
-        if _norm(g["term"]).strip() and _norm(g["term"]).strip() in _norm(q):
+        tw = _term_words(g["term"])
+        if not tw:
+            continue
+        hits = [w for w in tw if _close(w, qw)]
+        s = len(hits) / len(tw) if any(w not in GENERIC for w in hits) else 0.0   # "plan" alone isn't "Endowment plan"
+        if _norm(g["term"]).strip() in nq:
             s += 1
         if s > score:
             best, score = g, s
     return best if score >= 0.5 else None
+
+
+def _nearest_terms(q: str, n: int = 3) -> list[dict]:
+    """Glossary entries whose name or definition shares the most words with the question."""
+    qw = _words(q)
+    if not qw:
+        return []
+    scored = []
+    for g in DATA.glossary:
+        tw, dw = _term_words(g["term"]), _words(g["definition"])
+        s = 2 * sum(1 for w in qw if _close(w, tw)) + sum(1 for w in qw if w in dw)
+        if s:
+            scored.append((s, g))
+    scored.sort(key=lambda x: -x[0])
+    return [g for _, g in scored[:n]]
+
+
+def _plan_hit(q: str):
+    """A plan named in the question, also by its distinctive words alone ("varnex single", "nanhika")."""
+    nq = _norm(q)
+    exact = [p for p in DATA.products if _norm(p["product_name"].replace("Saffron ", "")).strip() in nq]
+    if exact:
+        return max(exact, key=lambda p: len(p["product_name"]))     # "Varnex Wealth Limited Pay" over "Varnex Wealth"
+    common = {"saffron", "cover", "plan", "par", "guaranteed", "term"}
+    qw = set(nq.split())
+    brands = {_norm(p["product_name"]).split()[1] for p in DATA.products}   # kesaro, amarvel, nanhika, sanvela, varnex
+    if not qw & brands:
+        return None                                    # "return of premium" is a word to explain, not a plan
+    scored = []
+    for p in DATA.products:
+        words = [w for w in _norm(p["product_name"]).split() if w not in common]
+        hit = sum(1 for w in words if w in qw)
+        if hit:
+            scored.append((hit, -len(words), p))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    if scored and (len(scored) == 1 or scored[0][0] > scored[1][0]):
+        return scored[0][2]
+    return None
+
+
+def _define(g: dict) -> dict:
+    return done([{"key": "gdef." + _slug(g["term"]), "en": plain(g["definition"]), "vars": {}, "head": g["term"],
+                  "head_key": "gterm." + _slug(g["term"]), "irdai": g["irdai"]}],
+                [{"kind": "open_section", "section": "learn", "label_key": "as.btn_learn", "label": "More words"}])
+
+
+def _ask_buttons(terms: list[dict]) -> list[dict]:
+    return [{"kind": "ask", "question": g["term"], "label_key": "gterm." + _slug(g["term"]), "label": g["term"]} for g in terms]
 
 
 GREET = r"^\s*(hi|hello|hey|hii+|namaste|namaskar|vanakkam|sat sri akal|salaam|good (morning|afternoon|evening))\b[\s!.?,]*(there|saffron)?[\s!.?]*$"
@@ -429,6 +545,12 @@ def offline(question: str, ctx: Ctx) -> dict:
     if re.search(THANKS, q) and len(q) < 40:
         return done([P("thanks", "You’re welcome. Ask me anything else about your cover, plans or advisors.")], [])
 
+    # "what is X" about a word (not about "my" own numbers or a plan by name) goes straight to the glossary
+    if re.search(DEFINE, q) and not re.search(PERSONAL, q) and not _plan_hit(q):
+        g = _glossary_hit(question)
+        if g:
+            return _define(g)
+
     for preset, rx in WHATIF_WORDS:
         if re.search(rx, q):
             if not ctx.person:
@@ -442,7 +564,8 @@ def offline(question: str, ctx: Ctx) -> dict:
                 acts.append({"kind": "run_whatif", "preset": preset, "label_key": "as.btn_whatif", "label": "See it side by side"})
                 return done(parts, acts)
 
-    named = [p for p in DATA.products if p["product_name"].replace("Saffron ", "").lower() in q]
+    hit = _plan_hit(q)
+    named = [hit] if hit else []
     if re.search(COMPARE, q) and len(named) != 1:
         if not ctx.person:
             return no_person()
@@ -507,7 +630,7 @@ def offline(question: str, ctx: Ctx) -> dict:
             acts.append({"kind": "open_section", "section": "stage-2", "label_key": "as.btn_breakdown", "label": "Show the breakdown"})
         return {**done(parts, acts), "_generic": True}
 
-    if re.search(r"price|premium|cost|cheap|expens|afford|pay", q):
+    if re.search(r"price|premium|cost|cheap|expens|afford|pay", q) and not (re.search(DEFINE, q) and not re.search(PERSONAL, q) and _glossary_hit(q)):
         if not ctx.person:
             return no_person()
         b = ctx.rec()[1]["basket"]
@@ -517,13 +640,20 @@ def offline(question: str, ctx: Ctx) -> dict:
             acts.append({"kind": "open_section", "section": "stage-3", "label_key": "as.btn_sandbox", "label": "Try other prices"})
             return {**done(parts, acts), "_generic": True}
 
-    g = _glossary_hit(question)
-    if g:
-        parts.append({"key": "gdef." + _slug(g["term"]), "en": plain(g["definition"]), "vars": {}, "head": g["term"],
-                      "head_key": "gterm." + _slug(g["term"]), "irdai": g["irdai"]})
+    if re.search(JARGON, q):
+        parts.append(P("jargon", "Jargon is the special wording insurers use, like sum assured, rider or free-look period. The Learn section explains 54 of these words in plain language, and you can ask me about any of them."))
+        acts += _ask_buttons([g for g in (_term("Sum assured (SA), or cover"), _term("Rider")) if g])
         acts.append({"kind": "open_section", "section": "learn", "label_key": "as.btn_learn", "label": "More words"})
         return done(parts, acts)
 
+    g = _glossary_hit(question)
+    if g:
+        return _define(g)
+
+    near = _nearest_terms(question)
+    if near:   # never a dead end: offer the closest words it does know
+        parts.append(P("suggest", "I'm answering offline right now, so I can't cover that exactly. These are the closest topics I know; tap one, or ask about your cover, a plan's price or any plan by name."))
+        return done(parts, _ask_buttons(near))
     parts.append(P("help", "I can explain your cover, prices, plans and insurance words, try a life change, or find an advisor in your language. Try: “How much cover do I need?”"))
     return {**done(parts, acts), "_generic": True}
 
@@ -579,13 +709,18 @@ def answer(question: str, state: dict | None, language: str = "English", history
                 return r
             fallback = vary(offline(question, Ctx(state or {})), ctx, history or [])
             fallback["note"] = r.get("reason", "empty")
+            fallback["fallback_reason"] = {"provider": llm.provider(), "reason": fallback["note"]}
             return fallback
-        except Exception as e:  # network, auth, rate limit: answer offline and say so
-            if not isinstance(e, gemini.GeminiError):   # Gemini errors are already logged with status
-                import sys
-                print(f"[saffron.assistant] model error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+        except Exception as e:  # network, auth, rate limit: answer offline and say why
+            import sys
+            if isinstance(e, gemini.GeminiError):
+                why = e.reason()
+            else:
+                why = {"provider": llm.provider(), "status": getattr(e, "status_code", None), "message": f"{type(e).__name__}: {str(e)[:200]}"}
+            print(f"[saffron.assistant] answered offline: {json.dumps(why, ensure_ascii=False)}", file=sys.stderr, flush=True)
             fallback = vary(offline(question, Ctx(state or {})), ctx, history or [])
             fallback["note"] = "model_error"
             fallback["detail"] = type(e).__name__
+            fallback["fallback_reason"] = why
             return fallback
     return vary(offline(question, ctx), ctx, history or [])

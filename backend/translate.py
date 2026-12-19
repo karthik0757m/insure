@@ -123,7 +123,8 @@ def translate(code: str, language_name: str, strings: dict[str, str]) -> dict:
         if not isinstance(e, gemini.GeminiError):
             import sys
             print(f"[saffron.translate] model error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
-        return {"ok": False, "status": 502, "strings": out, "errors": [{"code": "mt_failed", "field": None,
+        why = e.reason() if isinstance(e, gemini.GeminiError) else {"provider": llm.provider(), "message": type(e).__name__}
+        return {"ok": False, "status": 502, "strings": out, "fallback_reason": why, "errors": [{"code": "mt_failed", "field": None,
                 "message": f"Translation failed ({type(e).__name__}).", "params": {}}]}
     try:
         items = json.loads(raw).get("items", [])

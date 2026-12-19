@@ -35,7 +35,7 @@ def _say_which_model():
     import sys
     from . import gemini, llm
     p = llm.provider()
-    detail = f" ({gemini.model()}, fallback {gemini.fallback_model() or 'off'})" if p == "gemini" else ""
+    detail = f" ({gemini.model()}, fallbacks {', '.join(gemini.fallback_models()) or 'off'})" if p == "gemini" else ""
     print(f"[saffron] assistant model: {llm.name() or 'offline (no key found)'}{detail}", file=sys.stderr, flush=True)
 
 
@@ -73,7 +73,7 @@ async def body_of(req: Request) -> dict | JSONResponse:
 def health():
     from . import llm
     model = llm.available()
-    return {"ok": True, "products": len(DATA.products), "profiles": len(DATA.profiles), "demo_date": advisors.DEMO_DATE,
+    return {"ok": True, "products": len(DATA.products), "profiles": len(DATA.profiles), "demo_date": advisors.start_date(),
             "machine_translation": model, "assistant_model": model, "model_provider": llm.name()}
 
 
@@ -242,7 +242,8 @@ async def api_translate(req: Request):
     r = await run_in_threadpool(mt.translate, str(b.get("lang") or ""), str(b.get("language_name") or ""), b.get("strings") or {})
     if r["ok"]:
         return {"strings": r["strings"], "machine": True}
-    return JSONResponse({"errors": r["errors"], "strings": r.get("strings", {})}, status_code=r["status"])
+    return JSONResponse({"errors": r["errors"], "strings": r.get("strings", {}), **({"fallback_reason": r["fallback_reason"]} if r.get("fallback_reason") else {})},
+                        status_code=r["status"])
 
 
 @app.post("/api/assistant")
@@ -298,7 +299,7 @@ async def api_case_summary(req: Request):
 def case_summary(person, booking=None, selection=None) -> str:
     n, rec = assess(person), recommend(person)
     inr = pricing.inr
-    L = ["INSURE BY SAFFRON — CASE SUMMARY", f"Prepared {datetime.now():%d %b %Y %H:%M} · demo date {advisors.DEMO_DATE}", "",
+    L = ["INSURE BY SAFFRON — CASE SUMMARY", f"Prepared {datetime.now():%d %b %Y %H:%M} · advisor calendar from {advisors.start_date()}", "",
          "Saffron Life and its products are fictional (ZENITH '26 hackathon). Illustrative figures only — not a quote or advice.", "",
          "CUSTOMER",
          f"  {person.get('full_name') or 'Customer'}, {person['age']}, {person.get('city') or ''} · {person.get('employment_type', '').replace('_', ' ')}",

@@ -746,5 +746,7 @@
 "as.btn_compare": "Compare in the sandbox",
 "lib.par": "Participating",
 "lib.nonpar": "Non-participating",
-"lib.irdai_title": "A real Indian regulatory rule"
+"lib.irdai_title": "A real Indian regulatory rule",
+"as.jargon": "Jargon is the special wording insurers use, like sum assured, rider or free-look period. The Learn section explains 54 of these words in plain language, and you can ask me about any of them.",
+"as.suggest": "I'm answering offline right now, so I can't cover that exactly. These are the closest topics I know; tap one, or ask about your cover, a plan's price or any plan by name."
 }

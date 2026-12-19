@@ -1,6 +1,8 @@
 """The assistant: offline intents answer from the engine; the model loop runs engine tools and returns buttons."""
 from types import SimpleNamespace as NS
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from backend import assistant, llm
@@ -167,3 +169,30 @@ def test_offline_never_repeats_the_previous_reply(monkeypatch):
     assert _say(r)[0] == "as.compare_head" and "_generic" not in r
     history += [{"role": "assistant", "text": "…", "keys": _say(r)}]
     assert _say(_ask("Compare plans for me", history))[0] == "as.compare_head"
+
+
+@pytest.mark.parametrize("q,key", [
+    ("what is jargon", "as.jargon"),
+    ("What is a rider?", "gdef.rider"),
+    ("whats a premeum", "gdef.premium"),                        # typo forgiven
+    ("what is the tenure", "gdef.policy-term"),                # everyday synonym
+    ("what is return of premium", "gdef.return-of-premium-rop-term"),
+    ("explain human life value", "gdef.human-life-value-hlv"),  # "human" is not a request for an advisor
+    ("fund value nav kya hai", "gdef.fund-nav"),
+    ("explain Kesaro Return", "plan.summary.PRD-VDIJSF"),
+    ("tell me about nanhika", "plan.summary.PRD-7HLWPZ"),       # a plan by its distinctive word
+    ("what is my premium", "as.price"),                        # about my own numbers, not the word
+    ("what is the cheapest plan", "as.compare_head"),
+    ("talk to a human", "as.advisor"),
+])
+def test_offline_understands_natural_questions(q, key):
+    r = assistant.offline(q, assistant.Ctx({"profile_id": "CUS-Y8WBE7QA"}))
+    assert (r["parts"][0].get("key") or r["parts"][0]["msg"]["code"]) == key
+
+
+def test_offline_never_dead_ends_on_an_unknown_question():
+    r = assistant.offline("what's the meaning of life insurance for my parents abroad", assistant.Ctx({}))
+    assert r["parts"][0]["key"] in ("as.suggest",) or r["parts"][0]["key"].startswith("gdef.")
+    r = assistant.offline("how does surrender work on these policies", assistant.Ctx({}))
+    keys = [p.get("key") for p in r["parts"]]
+    assert keys[0].startswith("gdef.") or (keys[0] == "as.suggest" and all(a["kind"] == "ask" for a in r["actions"]))

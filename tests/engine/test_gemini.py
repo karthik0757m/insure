@@ -103,8 +103,8 @@ def test_http_error_is_named_and_logged_without_the_key(gem, capsys):
     assert "gemini-2.5-flash HTTP 400: API key not valid" in err and "test-key" not in err
 
 
-@pytest.mark.parametrize("code", [404, 429])
-def test_404_or_429_retries_once_on_the_fallback_model(gem, capsys, code):
+@pytest.mark.parametrize("code", [400, 404, 429, 503])
+def test_model_level_errors_try_the_fallback_models(gem, capsys, code):
     urls = []
 
     def fake_open(req, timeout):
@@ -119,22 +119,78 @@ def test_404_or_429_retries_once_on_the_fallback_model(gem, capsys, code):
     assert f"retrying on gemini-2.5-flash-lite after gemini-2.5-flash returned {code}" in capsys.readouterr().err
 
 
-def test_other_errors_and_double_failures_do_not_loop(gem):
+def test_fallback_chain_ends_on_the_current_stable_model(gem):
+    urls = []
+
+    def fake_open(req, timeout):
+        urls.append(req.full_url.split("/models/")[1].split(":")[0])
+        if len(urls) < 3:
+            return _http_error(404, "models/x is not found for API version v1beta")(req, timeout)
+        return FakeHTTP(reply([{"text": "ok"}]))
+
+    gemini.generate("s", [], _open=fake_open)
+    assert urls == ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.6-flash"]
+    gem.setenv("GEMINI_FALLBACK_MODEL", "none")
+    assert gemini.fallback_models() == [] and gemini.fallback_model() == ""
+
+
+def test_account_errors_and_exhausted_chains_do_not_loop(gem):
     calls = []
 
-    def count(code):
+    def count(code, msg="x"):
         def fake_open(req, timeout):
             calls.append(req.full_url)
-            return _http_error(code, "x")(req, timeout)
+            return _http_error(code, msg)(req, timeout)
         return fake_open
 
+    with pytest.raises(gemini.GeminiError) as e:                     # a bad key: no other model would help
+        gemini.generate("s", [], _open=count(400, "API key not valid. Please pass a valid API key."))
+    assert len(calls) == 1 and e.value.reason() == {"provider": "gemini", "status": 400, "model": "gemini-2.5-flash",
+                                                    "message": "API key not valid. Please pass a valid API key."}
+    calls.clear()
     with pytest.raises(gemini.GeminiError):
-        gemini.generate("s", [], _open=count(400))                   # a bad request is not retried
+        gemini.generate("s", [], _open=count(400, "User location is not supported for the API use."))
     assert len(calls) == 1
     calls.clear()
-    with pytest.raises(gemini.GeminiError) as e:
-        gemini.generate("s", [], _open=count(429))                   # both models limited: one retry, then offline
-    assert len(calls) == 2 and e.value.status == 429
+    with pytest.raises(gemini.GeminiError) as e:                     # every model limited: each tried once, then offline
+        gemini.generate("s", [], _open=count(429))
+    assert len(calls) == 3 and e.value.status == 429 and e.value.model == "gemini-3.6-flash"
+    calls.clear()
+    with pytest.raises(gemini.GeminiError):
+        gemini.generate("s", [], _open=count(401))                   # not in RETRY_ON
+    assert len(calls) == 1
+
+
+def test_offline_fallback_says_why(gem, capsys):
+    def bad(*a, **k):
+        raise gemini.GeminiError(400, "Invalid JSON payload received.", "gemini-2.5-flash")
+    gem.setattr(gemini, "generate", bad)
+    r = assistant.answer("What is a rider?", ARJUN)
+    assert r["mode"] == "offline" and r["parts"][0]["key"] == "gdef.rider"
+    assert r["fallback_reason"] == {"provider": "gemini", "status": 400, "model": "gemini-2.5-flash", "message": "Invalid JSON payload received."}
+    assert "answered offline" in capsys.readouterr().err
+    from fastapi.testclient import TestClient
+    from backend.api import app
+    j = TestClient(app).post("/api/assistant", json={"question": "What is a rider?", "state": ARJUN}).json()
+    assert j["fallback_reason"]["status"] == 400
+
+
+def test_conversation_alternates_and_opens_with_the_visitor(gem):
+    seen = {}
+
+    def fake(system, contents, **k):
+        seen["contents"] = [dict(c, parts=list(c["parts"])) for c in contents]
+        return reply([{"text": "Sure."}])
+    gem.setattr(gemini, "generate", fake)
+    history = [{"role": "assistant", "text": "Hello"}, {"role": "user", "text": "hi"}, {"role": "user", "text": "  "},
+               {"role": "user", "text": "what is a rider"}, {"role": "assistant", "text": "A rider is an add-on."},
+               {"role": "assistant", "text": "Anything else?"}, {"role": "user", "text": "and waiver?"}]
+    r = assistant.answer("and waiver?", ARJUN, history=history)
+    assert r["mode"] == "model"
+    roles = [c["role"] for c in seen["contents"]]
+    assert roles[0] == "user" and all(a != b for a, b in zip(roles, roles[1:]))
+    assert all(p["text"].strip() for c in seen["contents"] for p in c["parts"])
+    assert seen["contents"][-1]["parts"][0]["text"] == "and waiver?"   # the repeated question is not sent twice
 
 
 def test_env_file_loads_without_overriding_real_variables(tmp_path, monkeypatch):
@@ -192,6 +248,7 @@ def test_blocked_rate_limited_or_empty_falls_back_offline(gem):
     gem.setattr(gemini, "generate", limited)
     r = assistant.answer("How much cover do I need?", ARJUN)
     assert r["mode"] == "offline" and r["note"] == "model_error" and r["detail"] == "GeminiError"
+    assert r["fallback_reason"]["status"] == 429
 
     gem.setattr(gemini, "generate", lambda *a, **k: {"candidates": []})
     assert assistant.answer("How much cover do I need?", ARJUN)["note"] == "empty"

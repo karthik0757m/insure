@@ -95,7 +95,7 @@
     const st = window.SaffronApp.state, q = st.selection.quote;
     const btn = $('#buyPay'); btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true');
     setTimeout(() => {
-      const fl = new Date('2026-10-26T00:00:00'); fl.setDate(fl.getDate() + 30);
+      const fl = new Date(); fl.setHours(0, 0, 0, 0); fl.setDate(fl.getDate() + 30);
       const pol = { number: 'DEMO-' + Math.random().toString(36).slice(2, 8).toUpperCase(), product_name: st.selection.product_name, sum_assured: q.sum_assured,
         price: q.total_instalment, per: T('per.' + q.mode, null, q.mode), nominee: $('#nomName').value.trim(), freelook: fl.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) };
       acct = acct || { name: st.person.full_name || 'Guest', email: '', policies: [], bookings: [] };

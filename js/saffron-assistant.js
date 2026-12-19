@@ -101,6 +101,7 @@
       if (english) html += `<p class="as-note">${esc(T('lang.mt_off', null, 'Some text is still in English: machine translation needs a model key on the server.'))}</p>`;
     }
     const acts = (r.actions || []).map((a, i) => `<button type="button" class="as-act" data-as-act="${i}">${esc(a.label_key ? T(a.label_key, null, a.label) : a.label)}</button>`).join('');
+    if (r.fallback_reason) console.warn('[saffron] assistant answered offline:', r.fallback_reason);   // the real reason, for whoever is debugging
     const note = r.mode === 'model'
       ? T('as.note_model', { model: r.model || 'AI' }, 'Written by {model} from your numbers. Saffron Life is fictional; prices are illustrative.')
       : T('as.note_offline', null, 'Answered offline from the glossary and your numbers. Saffron Life is fictional; prices are illustrative.');
@@ -207,6 +208,9 @@
         if (a.text) { $('#wiText').value = a.text; $('#wiForm').requestSubmit(); }
         return;
       }
+      case 'ask':
+        if (a.question) return ask(a.question, T(a.label_key, null, a.label || a.question));
+        return;
       case 'book_advisor':
         window.SaffronAdvisor.open();
         App.goTo(4);

@@ -134,6 +134,7 @@
         keep(code, j.strings);                       // a failed batch can still carry cached strings
         machine += Object.keys(j.strings || {}).length;
         if (!r.ok) {
+          if (j.fallback_reason) console.warn('[saffron] machine translation failed:', j.fallback_reason);
           mtUsable = false;   // don't retry on every render; the next language switch tries again
           return { done: false, machine, reason: (j.errors && j.errors[0] && j.errors[0].code) || 'mt_failed' };
         }
