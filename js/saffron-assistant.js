@@ -2,7 +2,8 @@
    - every question goes to /api/assistant with the live journey (person, chosen plan, step)
    - replies come back as model text, or as translation keys + engine numbers (offline mode)
    - action buttons drive the page: open a plan, set a slider, add a rider, run a what-if, book an advisor
-   - voice: SpeechRecognition in, speechSynthesis out, live captions for both, one Stop for both;
+   - voice: SpeechRecognition in (in the site language), server voices out (/api/tts, all languages but
+     Odia) with the browser's speechSynthesis as the fallback, live captions for both, one Stop for all;
      where the browser has neither, the panel is text only and says so */
 (function () {
   'use strict';
@@ -18,6 +19,11 @@
   const synth = window.speechSynthesis;
   const history = [];
   let busy = false, rec = null, listening = false, speakOn = false, ctrl = null;
+  // speech out: one <audio> reused (so a first tap unlocks it on iPhone); a sequence number cancels late replies
+  const player = new Audio();
+  let ttsCtrl = null, speechSeq = 0, audioUrl = null, unlocked = false;
+  let lastSent = { q: '', at: 0 };
+  const api = () => document.documentElement.dataset.saffronApi || '';
 
   const lang = () => (I() ? I().lang : 'en');
   const bcp = () => BCP[lang()] || lang();
@@ -110,8 +116,13 @@
     err.textContent = '';
     if (!q) { err.textContent = T('as.empty', null, 'Question: please type or say something to ask.'); $('#asInput').focus(); return; }
     if (busy) return;
+    // the same words twice within a few seconds (a double tap, or the mic and Enter together) are sent once
+    const now = Date.now();
+    if (q === lastSent.q && now - lastSent.at < 4000) return;
+    lastSent = { q, at: now };
     busy = true;
     stopSpeaking();
+    unlockAudio();
     bubble('me', `<p>${esc(shown || q)}</p>`);
     const wait = bubble('bot', `<p class="as-wait"><span class="as-dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(T('as.thinking', null, 'Working out your answer…'))}</p>`, 'is-loading');
     wait.setAttribute('aria-busy', 'true');
@@ -119,7 +130,7 @@
     $('#asForm').setAttribute('aria-busy', 'true');
     ctrl = new AbortController();
     try {
-      const res = await fetch((document.documentElement.dataset.saffronApi || '') + '/api/assistant', {
+      const res = await fetch(api() + '/api/assistant', {
         method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q, state: journey(), language_name: langName(), lang: lang(), history: history.slice(-8) }),
       });
@@ -127,7 +138,8 @@
       wait.remove();
       if (!res.ok) { err.textContent = UI() ? UI().msg((data.errors || [])[0]) : ((data.errors || [])[0] || {}).message; return; }
       const said = renderReply(data);
-      history.push({ role: 'user', text: shown || q }, { role: 'assistant', text: said });
+      // the part keys let the offline answers avoid repeating the previous reply word for word
+      history.push({ role: 'user', text: shown || q }, { role: 'assistant', text: said, keys: (data.parts || []).map(p => p.key || '') });
       if (speakOn) speak(said);
     } catch (e) {
       wait.remove();
@@ -217,39 +229,103 @@
     return vs.find(v => v.lang === code) || vs.find(v => v.lang.replace('_', '-').split('-')[0] === base) || null;
   }
 
-  function speak(text) {
-    if (!synth || !text) return;
-    const v = voiceFor(bcp());
-    if (!v) { $('#asError').textContent = T('as.no_voice', null, 'This device has no voice for this language, so the answer is shown as text only.'); return; }
+  // a silent clip played inside the user's tap, so later audio may start after the network wait (iPhone)
+  function unlockAudio() {
+    if (unlocked || !speakOn) return;
+    unlocked = true;
+    player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+    player.play().catch(() => {});
+  }
+
+  function sentences(text) { return (text.match(/[^.!?।۔]+[.!?।۔]?/g) || [text]).map(x => x.trim()).filter(Boolean); }
+
+  // read the reply aloud: the server voice first (every site language but Odia), the device voice if that fails
+  async function speak(text) {
+    stopSpeaking();
+    if (!text) return;
+    const my = ++speechSeq;
+    setStop(true);
+    caption(sentences(text)[0], 'bot');
+    ttsCtrl = new AbortController();
+    try {
+      const res = await fetch(api() + '/api/tts', {
+        method: 'POST', signal: ttsCtrl.signal, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, lang: bcp() }),
+      });
+      if (my !== speechSeq) return;
+      if (res.ok) {
+        const blob = await res.blob();
+        if (my !== speechSeq) return;
+        audioUrl = URL.createObjectURL(blob);
+        const parts = sentences(text), total = parts.reduce((n, x) => n + x.length, 0) || 1;
+        player.ontimeupdate = () => {          // caption follows the voice, sentence by sentence
+          if (my !== speechSeq || !player.duration) return;
+          let at = player.currentTime / player.duration * total, i = 0;
+          while (i < parts.length - 1 && at > parts[i].length) { at -= parts[i].length; i++; }
+          caption(parts[i], 'bot');
+        };
+        player.onended = () => { if (my === speechSeq) finishSpeaking(); };
+        player.onerror = () => { if (my === speechSeq) speakBrowser(text, my); };
+        player.src = audioUrl;
+        await player.play();
+        return;
+      }
+    } catch (e) {
+      if (e.name === 'AbortError' || my !== speechSeq) return;
+    }
+    if (my === speechSeq) speakBrowser(text, my);
+  }
+
+  function speakBrowser(text, my) {
+    const v = synth && voiceFor(bcp());
+    if (!v) { finishSpeaking(); $('#asError').textContent = T('as.no_voice', null, 'This device has no voice for this language, so the answer is shown as text only.'); return; }
     synth.cancel();
-    const chunks = text.match(/[^.!?।۔]+[.!?।۔]?/g) || [text];
+    const chunks = sentences(text);
     chunks.forEach((s, i) => {
-      const u = new SpeechSynthesisUtterance(s.trim());
+      const u = new SpeechSynthesisUtterance(s);
       u.voice = v; u.lang = v.lang; u.rate = 1;
-      u.onstart = () => { caption(s.trim(), 'bot'); setStop(true); };
-      if (i === chunks.length - 1) u.onend = u.onerror = () => { caption(''); setStop(listening); };
+      u.onstart = () => { if (my === speechSeq) { caption(s, 'bot'); setStop(true); } };
+      if (i === chunks.length - 1) u.onend = u.onerror = () => { if (my === speechSeq) finishSpeaking(); };
       synth.speak(u);
     });
   }
-  function stopSpeaking() { if (synth) synth.cancel(); caption(''); }
+
+  function finishSpeaking() { caption(''); setStop(listening || busy); }
+
+  // Stop, a new question, closing the panel or switching voice off: everything that is talking goes quiet now
+  function stopSpeaking() {
+    speechSeq++;
+    if (ttsCtrl) { ttsCtrl.abort(); ttsCtrl = null; }
+    player.ontimeupdate = player.onended = player.onerror = null;
+    try { player.pause(); } catch (e) { /* not started */ }
+    if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+    if (synth) synth.cancel();
+    caption('');
+  }
 
   function setStop(on) { $('#asStop').hidden = !on; }
 
   function listen() {
     if (!Rec) return;
-    if (listening) { rec.stop(); return; }
+    if (listening) { rec.stop(); return; }   // second tap: finish and send what was heard
     stopSpeaking();
+    unlockAudio();
     rec = new Rec();
     rec.lang = bcp();
     rec.interimResults = true;
     rec.continuous = false;
-    let final = '';
+    let final = '', sent = false, stopped = false;
+    rec._stop = () => { stopped = true; };
     rec.onstart = () => { listening = true; $('#asMic').setAttribute('aria-pressed', 'true'); setStop(true); caption('…', 'me'); };
     rec.onresult = e => {
+      // rebuild from all results each time (never append): Android Chrome repeats earlier text in later results
       let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) final += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+      const finals = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finals.push(t); else interim += t;
       }
+      final = finals.reduce((acc, t) => (acc && t.trim().startsWith(acc.trim()) ? t : acc + t), '');
       caption((final + interim).trim() || '…', 'me');
       $('#asInput').value = (final + interim).trim();
     };
@@ -261,10 +337,16 @@
       listening = false;
       $('#asMic').setAttribute('aria-pressed', 'false');
       caption(''); setStop(false);
-      if (final.trim()) ask(final);
+      const said = final.trim();
+      if (stopped || sent || !said) return;   // Stop pressed, or already sent: never send twice
+      sent = true;
+      $('#asInput').value = '';
+      ask(said);
     };
     try { rec.start(); } catch (e) { /* already started */ }
   }
+
+  function stopListening() { if (listening && rec) { if (rec._stop) rec._stop(); rec.abort(); } }
 
   // ---------- panel ----------
   function open() {
@@ -277,7 +359,7 @@
   function close() {
     $('#assistant').hidden = true;
     $('#asLauncher').setAttribute('aria-expanded', 'false');
-    if (listening && rec) rec.abort();
+    stopListening();
     stopSpeaking();
     $('#asLauncher').focus();
   }
@@ -294,7 +376,7 @@
   function voiceSetup() {
     const mic = $('#asMic'), spk = $('#asSpeak');
     if (!Rec) { mic.hidden = true; $('#asVoiceNote').hidden = false; }
-    if (!synth) spk.hidden = true;
+    // the speaker works without browser voices now: the server reads replies aloud
     try { speakOn = localStorage.getItem('saffron-as-speak') === '1'; } catch (e) {}
     spk.setAttribute('aria-pressed', speakOn ? 'true' : 'false');
   }
@@ -307,12 +389,12 @@
     $('#asClose').addEventListener('click', close);
     $('#asForm').addEventListener('submit', e => { e.preventDefault(); const q = $('#asInput').value; $('#asInput').value = ''; ask(q); });
     $('#asMic').addEventListener('click', listen);
-    $('#asStop').addEventListener('click', () => { if (listening && rec) rec.abort(); stopSpeaking(); if (ctrl) ctrl.abort(); setStop(false); });
+    $('#asStop').addEventListener('click', () => { stopListening(); stopSpeaking(); if (ctrl) ctrl.abort(); setStop(false); });
     $('#asSpeak').addEventListener('click', () => {
       speakOn = !speakOn;
       $('#asSpeak').setAttribute('aria-pressed', speakOn ? 'true' : 'false');
       try { localStorage.setItem('saffron-as-speak', speakOn ? '1' : '0'); } catch (e) {}
-      if (!speakOn) stopSpeaking();
+      if (!speakOn) stopSpeaking(); else { unlocked = false; unlockAudio(); }
     });
     $('#assistant').addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     document.addEventListener('click', e => {
@@ -325,5 +407,5 @@
     if (synth && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = () => {};
   });
 
-  window.SaffronAssistant = { open, close, ask, run };
+  window.SaffronAssistant = { open, close, ask, run, speak, stopSpeaking, get speaking() { return !player.paused || !!(synth && synth.speaking); } };
 })();

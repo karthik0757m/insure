@@ -111,9 +111,10 @@ def main():
             en.setdefault(m.group(1), m.group(3).replace("\\'", "'").replace('\\"', '"'))
     # assistant strings: the offline answers are keyed by the engine, so no script names them literally
     sys.path.insert(0, str(ROOT / "tools"))
-    import i18n_assistant
-    for k, v in zip(i18n_assistant.KEYS, i18n_assistant.T["en"].split("\n")):
-        en.setdefault(k, v)
+    import i18n_assistant, i18n_assistant_more
+    for mod in (i18n_assistant, i18n_assistant_more):
+        for k, v in zip(mod.KEYS, mod.T["en"].split("\n")):
+            en.setdefault(k, v)
     try:
         msgs = engine_messages()
     except Exception as e:      # engine helpers renamed: keep the rest of the build working

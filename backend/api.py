@@ -10,7 +10,8 @@ from datetime import datetime
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import envfile
@@ -238,7 +239,7 @@ async def api_translate(req: Request):
     b = await body_of(req)
     if isinstance(b, JSONResponse):
         return b
-    r = mt.translate(str(b.get("lang") or ""), str(b.get("language_name") or ""), b.get("strings") or {})
+    r = await run_in_threadpool(mt.translate, str(b.get("lang") or ""), str(b.get("language_name") or ""), b.get("strings") or {})
     if r["ok"]:
         return {"strings": r["strings"], "machine": True}
     return JSONResponse({"errors": r["errors"], "strings": r.get("strings", {})}, status_code=r["status"])
@@ -257,7 +258,28 @@ async def api_assistant(req: Request):
     history = b.get("history") if isinstance(b.get("history"), list) else []
     lang = b.get("language_name") if isinstance(b.get("language_name"), str) and len(b.get("language_name")) <= 40 else "English"
     state = b.get("state") if isinstance(b.get("state"), dict) else {}
-    return J(assistant.answer(q, state, lang, history))
+    # the model call blocks on the network: run it off the event loop so other requests (audio) keep flowing
+    return J(await run_in_threadpool(assistant.answer, q, state, lang, history))
+
+
+@app.post("/api/tts")
+async def api_tts(req: Request):
+    """Reply text → MP3 in the visitor's language (cached). Errors are named so the page can fall back."""
+    from . import tts
+    b = await body_of(req)
+    if isinstance(b, JSONResponse):
+        return b
+    text = b.get("text") if isinstance(b.get("text"), str) else ""
+    lang = b.get("lang") if isinstance(b.get("lang"), str) and len(b.get("lang")) <= 12 else ""
+    if not text.strip():
+        return bad([{"field": "text", "code": "required", "message": "Nothing to read aloud.", "params": {}}])
+    if len(text) > tts.MAX_CHARS:
+        return bad([{"field": "text", "code": "too_long", "message": f"Text: please keep it under {tts.MAX_CHARS} characters.", "params": {"max": tts.MAX_CHARS}}])
+    try:
+        audio, cached = await tts.synthesize(text, lang)
+    except tts.TTSError as e:
+        return bad([{"field": "lang" if e.code in ("bad_language", "no_voice") else None, "code": e.code, "message": str(e), "params": {}}], e.status)
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400", "X-TTS-Cache": "hit" if cached else "miss"})
 
 
 @app.post("/api/case-summary")

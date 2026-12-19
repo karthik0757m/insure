@@ -88,7 +88,7 @@ def test_model_loop_runs_tools_then_answers(monkeypatch):
     # the engine's answer went back to the model, and the system prompt asked for Hindi and carried the catalogue
     tool_result = seen[1]["messages"][-1]["content"][0]
     assert tool_result["tool_use_id"] == "t1" and "₹1.04 Cr" in tool_result["content"]
-    assert "Reply in Hindi" in seen[0]["system"][0]["text"] and "Saffron Kesaro Return" in seen[0]["system"][0]["text"]
+    assert "reply in Hindi, the language the site is set to" in seen[0]["system"][0]["text"] and "same natural mix and script" in seen[0]["system"][0]["text"] and "Saffron Kesaro Return" in seen[0]["system"][0]["text"]
     assert seen[0]["output_config"] == {"effort": "low"} and "tool_choice" not in seen[0]
 
 
@@ -122,3 +122,48 @@ def test_every_offline_key_is_translated_in_all_languages():
         for k in list(sent) + sorted(buttons):
             assert k in d, (code, k)
             assert sorted(re.findall(r"\{\w+\}", d[k])) == sorted(re.findall(r"\{\w+\}", en[k])), (code, k)
+
+
+def _ask(q, history=None, state=ARJUN):
+    return assistant.answer(q, state, "English", history or [])
+
+
+def _say(r):
+    return [p.get("key") or p.get("msg", {}).get("code") for p in r["parts"]]
+
+
+def test_offline_answers_fit_the_question(monkeypatch):
+    off(monkeypatch)
+    assert _say(_ask("hello")) == ["as.greet"] and _ask("hello")["actions"] == []
+    assert _say(_ask("thanks a lot")) == ["as.thanks"]
+    cmp = _ask("Compare plans for me")
+    assert cmp["parts"][0]["key"] == "as.compare_head" and cmp["parts"][0]["vars"]["cover"] == 10500000
+    prices = [p["vars"]["price"] for p in cmp["parts"][1:]]
+    assert len(prices) >= 2 and prices == sorted(prices)                  # cheapest first, real engine quotes
+    assert {"kind": "open_section", "section": "stage-3", "label_key": "as.btn_compare", "label": "Compare in the sandbox"} in cmp["actions"]
+    el = _ask("Which plans can I buy?")
+    assert el["parts"][0]["vars"]["n"] == 13 and el["parts"][1]["msg"]["code"] == "child_plan_needs_child"
+    rd = _ask("What riders can I add?")
+    assert rd["parts"][0]["key"] == "as.riders" and rd["parts"][0]["vars"]["plan"] == "Saffron Kesaro Term"
+    assert "Critical Illness" in rd["parts"][0]["vars"]["riders"]
+    gap = _ask("Why is my gap so big?")
+    assert gap["parts"][0]["key"] == "as.gap" and gap["parts"][0]["vars"]["gap"] == 10405544
+    assert _say(_ask("kitna cover chahiye?")) == ["as.cover"]             # a little Hinglish offline too
+    assert _say(_ask("compare plans", state={})) == ["as.no_details"]
+
+
+def test_offline_never_repeats_the_previous_reply(monkeypatch):
+    off(monkeypatch)
+    history, seen = [], []
+    for q in ["How much cover do I need?", "How much cover do I need?", "how much cover do i need", "How much cover?", "asdf qwerty", "zzz", "qqq"]:
+        r = _ask(q, history)
+        keys = _say(r)
+        seen.append(keys[0])
+        history += [{"role": "user", "text": q}, {"role": "assistant", "text": "…", "keys": keys}]
+    assert seen == ["as.cover", "as.gap", "as.compare_head", "as.cover", "as.help", "as.help2", "as.help"]
+    assert all(seen[i] != seen[i + 1] for i in range(len(seen) - 1))
+    # an explicit request is answered even if the same answer was just given
+    r = _ask("Compare plans for me", history)
+    assert _say(r)[0] == "as.compare_head" and "_generic" not in r
+    history += [{"role": "assistant", "text": "…", "keys": _say(r)}]
+    assert _say(_ask("Compare plans for me", history))[0] == "as.compare_head"

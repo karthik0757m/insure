@@ -176,7 +176,7 @@ def test_tool_loop_keeps_signatures_and_answers(gem):
     fr = second[-1]["parts"][0]["functionResponse"]
     assert second[-1]["role"] == "user" and fr["id"] == "c1" and fr["name"] == "assess_family"
     assert "₹1.04 Cr" in json.dumps(fr["response"], ensure_ascii=False)
-    assert "Reply in Hindi" in sent[0]["system"] and "Saffron Kesaro Return" in sent[0]["system"]
+    assert "reply in Hindi, the language the site is set to" in sent[0]["system"] and "Hinglish" in sent[0]["system"] and "Saffron Kesaro Return" in sent[0]["system"]
 
 
 def test_blocked_rate_limited_or_empty_falls_back_offline(gem):

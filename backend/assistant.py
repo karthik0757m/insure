@@ -68,7 +68,16 @@ RULES = """You are the Saffron assistant on "insure by saffron", a life-cover ne
 understand their own numbers and choices, warmly and plainly, like a patient friend who knows insurance.
 
 Rules:
-- Reply in {language}. Keep plan names, rider names and rupee amounts exactly as the tools give them; write
+- Language: reply in the language AND script of the visitor's latest message, whether typed or spoken. If they
+  mix languages (Hinglish, Tenglish, Tanglish: an Indian language written in Latin letters, or mixed with
+  English), reply in that same natural mix and script. Only if the latest message gives no clue (just a number,
+  a plan name, "ok") reply in {language}, the language the site is set to.
+- Answer what they actually asked, directly, in your first sentence, using their own numbers from the tools.
+  Don't repeat a summary you already gave earlier in the conversation unless they ask for it again; build on
+  what was said instead (compare, explain why, suggest the next step). A follow-up like "and for 20 years?"
+  refers to the plan and numbers already being discussed.
+- Replies may be read aloud: plain sentences, no markdown, bullets, symbols or emoji.
+- Keep plan names, rider names and rupee amounts exactly as the tools give them; write
   amounts in Indian style (lakh/crore, e.g. "₹1.05 Cr", "₹28 L", "₹992"). Never convert to other currencies.
 - Every rupee figure, age limit or premium you state must come from a tool result in this conversation or
   from the catalogue below. If you don't have it, call the tool. Never estimate or round a price yourself.
@@ -77,6 +86,7 @@ Rules:
 - Offer at most two next steps as buttons with add_action (e.g. open a plan, set the cover slider, run a
   what-if, book an advisor). Don't describe the buttons in the text.
 - Keep replies under 120 words, no headings, no tables. One short paragraph or a few short lines.
+- Greetings and thanks get one warm short line and an offer to help, not a summary of their cover.
 - Saffron Life and its plans are fictional and prices are illustrative; say so when you quote a price.
 - You are not a licensed advisor. For medical underwriting, tax or claims decisions, suggest booking an
   advisor. Don't give investment advice beyond what the catalogue says.
@@ -347,9 +357,77 @@ def _glossary_hit(q: str):
     return best if score >= 0.5 else None
 
 
+GREET = r"^\s*(hi|hello|hey|hii+|namaste|namaskar|vanakkam|sat sri akal|salaam|good (morning|afternoon|evening))\b[\s!.?,]*(there|saffron)?[\s!.?]*$"
+THANKS = r"\b(thanks|thank you|thx|ty|dhanyavad|dhanyawad|shukriya|great,? thanks)\b"
+COMPARE = r"compar|differen|\bvs\b|versus|which plan is (best|better|cheap)|best plan|cheapest|other (plans|options)|kaunsa plan|options"
+ELIGIBLE = r"eligib|qualif|which plans can|what plans can|plans? (can|could) i (buy|get|take)|open to me|available (to|for) me|am i allowed"
+RIDERS = r"\briders?\b|add-?ons?|extra (cover|benefit)"
+GAP_WHY = r"\bgap\b.*(why|how|explain|work|calculat)|(why|how) .*(gap|need)\b.*(big|high|so|calculat|work)|breakdown|explain (my|the) (gap|cover|need)|how (is|was|did) (my|the) (gap|cover|need)"
+
+
+def _short_rider(name: str) -> str:
+    return name.replace("Saffron Life ", "").replace(" Rider", "")
+
+
+def _compare(ctx: Ctx):
+    a, r = ctx.rec()
+    cover = r["recommended_cover"]
+    if not cover:
+        return [P("covered", "Your savings and existing cover already meet your family's needs, so you don't need new cover today.")], []
+    p, rows = ctx.person, []
+    for pid in r["eligible"]:
+        prod = DATA.product(pid)
+        if prod["product_type"] != "Term Life":
+            continue
+        q = pricing.quote(pid, p["age"], p["gender"], p["smoker_status"], sum_assured=cover, mode="monthly")
+        if q.get("ok"):
+            rows.append((q["total_instalment"], q["product_name"]))
+    rows.sort()
+    if not rows:
+        return [P("help2", "I didn’t quite catch that. I can compare plans for you, show which plans you can buy, explain how your gap is worked out, or tell you what a rider pays for.")], []
+    parts = [P("compare_head", "For {cover} of cover, here is what each term plan open to you costs a month:", cover=cover)]
+    parts += [P("compare_line", "{plan}: {price} a month", plan=name, price=price) for price, name in rows[:4]]
+    return parts, [{"kind": "open_section", "section": "stage-3", "label_key": "as.btn_compare", "label": "Compare in the sandbox"}]
+
+
+def _gap(ctx: Ctx):
+    a, r = ctx.rec()
+    parts = [P("gap", "Here is how your gap is worked out. Your family would need {need}. Your savings count for {assets} and you already have {existing} of cover, which leaves {gap}.",
+               need=a["total_need"], assets=a["assets_total"], existing=a["existing_total"], gap=a["gap"])]
+    return parts, [{"kind": "open_section", "section": "stage-2", "label_key": "as.btn_breakdown", "label": "Show the breakdown"}]
+
+
+def _eligible(ctx: Ctx):
+    r = ctx.rec()[1]
+    if not r["ineligible"]:
+        return [P("eligible_all", "You can buy all 14 Saffron plans.")], []
+    parts = [P("eligible", "You can buy {n} of the 14 Saffron plans. The ones closed to you, and why:", n=len(r["eligible"]))]
+    parts += [{"msg": x["errors"][0]} for x in r["ineligible"][:3]]
+    return parts, []
+
+
+def _riders(ctx: Ctx):
+    sel = ctx.selection.get("product_id")
+    r = ctx.rec()[1]
+    pid = sel if sel in PRODUCT_IDS else (r["basket"][0]["product_id"] if r["basket"] else None)
+    if not pid:
+        return None
+    prod = DATA.product(pid)
+    names = [_short_rider(DATA.riders[x]["rider_name"]) for x in (prod.get("riders_allowed") or []) if x in DATA.riders]
+    if not names:
+        return None
+    return [P("riders", "With {plan} you can add these riders: {riders}. Ask about any one to hear what it pays for.",
+              plan=prod["product_name"], riders=", ".join(names))], [{"kind": "open_plan", "product_id": pid, "label_key": "as.btn_plan", "label": "Open this plan"}]
+
+
 def offline(question: str, ctx: Ctx) -> dict:
-    q = question.lower()
+    q = question.lower().strip()
     parts, acts = [], []
+
+    if re.search(GREET, q):
+        return done([P("greet", "Hello. Ask me how much cover your family needs, what a plan costs, or what an insurance word means.")], [])
+    if re.search(THANKS, q) and len(q) < 40:
+        return done([P("thanks", "You’re welcome. Ask me anything else about your cover, plans or advisors.")], [])
 
     for preset, rx in WHATIF_WORDS:
         if re.search(rx, q):
@@ -364,9 +442,18 @@ def offline(question: str, ctx: Ctx) -> dict:
                 acts.append({"kind": "run_whatif", "preset": preset, "label_key": "as.btn_whatif", "label": "See it side by side"})
                 return done(parts, acts)
 
-    for p in DATA.products:
-        short_name = p["product_name"].replace("Saffron ", "").lower()
-        if short_name in q:
+    named = [p for p in DATA.products if p["product_name"].replace("Saffron ", "").lower() in q]
+    if re.search(COMPARE, q) and len(named) != 1:
+        if not ctx.person:
+            return no_person()
+        return done(*_compare(ctx))
+    if re.search(ELIGIBLE, q) and not named:
+        if not ctx.person:
+            return no_person()
+        return done(*_eligible(ctx))
+
+    for p in named:
+        if True:
             parts.append({"key": "plan.summary." + p["product_id"], "en": p["plain_language_summary"], "vars": {}, "head": p["product_name"]})
             if ctx.person:
                 el = next((x for x in ctx.rec()[1]["ineligible"] if x["product_id"] == p["product_id"]), None)
@@ -380,6 +467,11 @@ def offline(question: str, ctx: Ctx) -> dict:
         if name in q or (("critical" in q and "critical" in name) or ("waiver" in q and "waiver" in name) or ("accident" in q and "accidental death" in name)):
             parts.append({"key": "rider.benefit." + r["rider_id"], "en": r["benefit"], "vars": {}, "head": r["rider_name"], "head_key": "rider.name." + r["rider_id"]})
             return done(parts, acts)
+
+    if re.search(RIDERS, q) and ctx.person:
+        got = _riders(ctx)
+        if got:
+            return done(*got)
 
     if re.search(r"advis|book|talk to|speak to|call|human|agent", q):
         lang = (ctx.person or {}).get("preferred_language") or ctx.state.get("language_name")
@@ -397,7 +489,12 @@ def offline(question: str, ctx: Ctx) -> dict:
         acts.append({"kind": "open_section", "section": "claims", "label_key": "as.btn_claims", "label": "Open the claims checklist"})
         return done(parts, acts)
 
-    if re.search(r"how much|cover|enough|need|sum assured|gap", q) and not _glossary_hit(q):
+    if re.search(GAP_WHY, q):
+        if not ctx.person:
+            return no_person()
+        return done(*_gap(ctx))
+
+    if re.search(r"how much|cover|enough|need|sum assured|gap|kitna|kitni", q) and not _glossary_hit(q):
         if not ctx.person:
             return no_person()
         a, r = ctx.rec()
@@ -408,7 +505,7 @@ def offline(question: str, ctx: Ctx) -> dict:
             parts.append(P("cover", "Your family would need {need} in all. After your savings and the {existing} cover you already have, the gap is {gap}. We suggest {plan} for {cover} at {price} a month.",
                            need=a["total_need"], existing=a["existing_total"], gap=a["gap"], plan=b["product_name"], cover=b["sum_assured"], price=b["quote"]["total_instalment"]))
             acts.append({"kind": "open_section", "section": "stage-2", "label_key": "as.btn_breakdown", "label": "Show the breakdown"})
-        return done(parts, acts)
+        return {**done(parts, acts), "_generic": True}
 
     if re.search(r"price|premium|cost|cheap|expens|afford|pay", q):
         if not ctx.person:
@@ -418,7 +515,7 @@ def offline(question: str, ctx: Ctx) -> dict:
             parts.append(P("price", "{plan} for {cover} over {term} years costs {price} a month. Prices are illustrative; Saffron Life is fictional.",
                            plan=b[0]["product_name"], cover=b[0]["sum_assured"], term=b[0]["term"], price=b[0]["quote"]["total_instalment"]))
             acts.append({"kind": "open_section", "section": "stage-3", "label_key": "as.btn_sandbox", "label": "Try other prices"})
-            return done(parts, acts)
+            return {**done(parts, acts), "_generic": True}
 
     g = _glossary_hit(question)
     if g:
@@ -428,7 +525,30 @@ def offline(question: str, ctx: Ctx) -> dict:
         return done(parts, acts)
 
     parts.append(P("help", "I can explain your cover, prices, plans and insurance words, try a life change, or find an advisor in your language. Try: “How much cover do I need?”"))
-    return done(parts, acts)
+    return {**done(parts, acts), "_generic": True}
+
+
+def _keys(r: dict) -> list[str]:
+    return [p.get("key") or (p.get("msg") or {}).get("code", "") for p in r.get("parts", [])]
+
+
+def vary(r: dict, ctx: Ctx, history: list) -> dict:
+    """Offline answers don't repeat themselves: an answer given in either of the last two replies turns to a new
+    angle on the same question (cover → how the gap is worked out → the plans compared; help → a second line)."""
+    recent = [m["keys"] for m in [m for m in (history or []) if m.get("role") == "assistant"][-2:] if isinstance(m.get("keys"), list)]
+    # only generic questions rotate; an explicit request (compare, why the gap, a plan, a word) is always answered
+    if r.pop("_generic", False) is False or _keys(r) not in recent:
+        return r
+    first = (r.get("parts") or [{}])[0].get("key")
+    if first in ("as.cover", "as.price", "as.gap", "as.compare_head") and ctx.person:
+        for alt in (done(*_gap(ctx)), done(*_compare(ctx)), offline("how much cover do i need", ctx)):
+            alt.pop("_generic", None)
+            if _keys(alt) not in recent:
+                return alt
+    if first in ("as.help", "as.help2"):
+        alt = done([P("help2", "I didn’t quite catch that. I can compare plans for you, show which plans you can buy, explain how your gap is worked out, or tell you what a rider pays for.")], [])
+        return alt if _keys(alt) not in recent else done([P("help", "I can explain your cover, prices, plans and insurance words, try a life change, or find an advisor in your language. Try: “How much cover do I need?”")], [])
+    return r
 
 
 def plain(md: str) -> str:
@@ -457,15 +577,15 @@ def answer(question: str, state: dict | None, language: str = "English", history
             r = ask_model(question, ctx, language, history or [])
             if r.get("ok") and r.get("reply"):
                 return r
-            fallback = offline(question, Ctx(state or {}))
+            fallback = vary(offline(question, Ctx(state or {})), ctx, history or [])
             fallback["note"] = r.get("reason", "empty")
             return fallback
         except Exception as e:  # network, auth, rate limit: answer offline and say so
             if not isinstance(e, gemini.GeminiError):   # Gemini errors are already logged with status
                 import sys
                 print(f"[saffron.assistant] model error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
-            fallback = offline(question, Ctx(state or {}))
+            fallback = vary(offline(question, Ctx(state or {})), ctx, history or [])
             fallback["note"] = "model_error"
             fallback["detail"] = type(e).__name__
             return fallback
-    return offline(question, ctx)
+    return vary(offline(question, ctx), ctx, history or [])

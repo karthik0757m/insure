@@ -733,5 +733,15 @@
 "as.btn_breakdown": "Show the breakdown",
 "as.btn_sandbox": "Try other prices",
 "as.btn_learn": "More words",
-"as.btn_start": "Go to Step 1"
+"as.btn_start": "Go to Step 1",
+"as.greet": "Hello. Ask me how much cover your family needs, what a plan costs, or what an insurance word means.",
+"as.thanks": "You’re welcome. Ask me anything else about your cover, plans or advisors.",
+"as.gap": "Here is how your gap is worked out. Your family would need {need}. Your savings count for {assets} and you already have {existing} of cover, which leaves {gap}.",
+"as.compare_head": "For {cover} of cover, here is what each term plan open to you costs a month:",
+"as.compare_line": "{plan}: {price} a month",
+"as.eligible": "You can buy {n} of the 14 Saffron plans. The ones closed to you, and why:",
+"as.eligible_all": "You can buy all 14 Saffron plans.",
+"as.riders": "With {plan} you can add these riders: {riders}. Ask about any one to hear what it pays for.",
+"as.help2": "I didn’t quite catch that. I can compare plans for you, show which plans you can buy, explain how your gap is worked out, or tell you what a rider pays for.",
+"as.btn_compare": "Compare in the sandbox"
 }

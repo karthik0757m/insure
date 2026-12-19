@@ -2,3 +2,6 @@
 fastapi==0.168.3
 uvicorn==0.58.0
 anthropic==2.23.0
+# voice for the assistant (free, no key): Microsoft Edge neural voices + Google Translate voice
+edge-tts==7.4.2
+gTTS==2.5.4
