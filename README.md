@@ -45,7 +45,7 @@ To let it answer free-form questions and machine-translate long text, set one ke
 
 | Key | Provider | Cost |
 |---|---|---|
-| `GEMINI_API_KEY` | Google Gemini (`gemini-3.6-flash`; change with `GEMINI_MODEL`) | Free tier, rate limited. Get a key at https://aistudio.google.com/apikey |
+| `GEMINI_API_KEY` | Google Gemini (`gemini-2.5-flash`, retried once on `gemini-2.5-flash-lite` after a 404 or 429; change with `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`) | Free tier, rate limited. Get a key at https://aistudio.google.com/apikey |
 | `ANTHROPIC_API_KEY` | Claude (`claude-opus-5-5`; change with `SAFFRON_MODEL`) | Paid per use |
 
 If both are set, Gemini is used; `SAFFRON_PROVIDER=claude` switches. When the free quota runs out, the
@@ -53,7 +53,10 @@ assistant drops back to offline answers until it resets. Google may use free-tie
 improve its products, and the assistant sends the visitor's journey summary (age, income, family) with each
 question, so use a paid key for real customer data.
 
-`/api/health` shows which is active (`model_provider`).
+`/api/health` shows which is active (`model_provider`). Locally, the keys can also go in a `.env` file in the
+project root (it is git-ignored; real environment variables win). The server log says which model it found at
+startup (`[saffron] assistant model: ...`) and logs every Gemini error with its HTTP status and Google's
+message (`[saffron.gemini] ...`), never the key.
 
 Advisor bookings are kept in `state/bookings.json`. On Render's free plan the disk resets on each deploy or
 restart, which suits a demo.

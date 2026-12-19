@@ -120,6 +120,9 @@ def translate(code: str, language_name: str, strings: dict[str, str]) -> dict:
                 return failed
             raw = llm.first_text(resp)
     except Exception as e:  # network, auth or rate limit: the page keeps English and says why
+        if not isinstance(e, gemini.GeminiError):
+            import sys
+            print(f"[saffron.translate] model error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
         return {"ok": False, "status": 502, "strings": out, "errors": [{"code": "mt_failed", "field": None,
                 "message": f"Translation failed ({type(e).__name__}).", "params": {}}]}
     try:

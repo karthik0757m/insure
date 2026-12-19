@@ -14,7 +14,8 @@ ARJUN = {"profile_id": "CUS-Y8WBE7QA"}
 
 @pytest.fixture
 def gem(monkeypatch):
-    for k in ("SAFFRON_OFFLINE", "SAFFRON_PROVIDER", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY"):
+    for k in ("SAFFRON_OFFLINE", "SAFFRON_PROVIDER", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY",
+              "GEMINI_MODEL", "GEMINI_FALLBACK_MODEL"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     return monkeypatch
@@ -61,7 +62,8 @@ def test_request_shape(gem):
         return FakeHTTP(reply([{"text": "ok"}]))
 
     gemini.generate("Be kind.", [{"role": "user", "parts": [{"text": "hi"}]}], tools=assistant.TOOLS, _open=fake_open)
-    assert seen["url"].endswith(f"/v1beta/models/{gemini.MODEL}:generateContent")
+    assert gemini.model() == "gemini-2.5-flash"
+    assert seen["url"].endswith("/v1beta/models/gemini-2.5-flash:generateContent")
     assert seen["headers"]["X-goog-api-key"] == "test-key"          # key in a header, never in the URL
     assert "key=" not in seen["url"]
     body = seen["body"]
@@ -71,21 +73,83 @@ def test_request_shape(gem):
     assert "parameters" not in decls["assess_family"]               # no-input tools send no empty object
     assert "additionalProperties" not in json.dumps(body["tools"])   # Gemini's schema subset rejects it
     assert decls["quote_plan"]["parameters"]["required"] == ["product_id"]
-    assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
-    assert "responseFormat" not in body["generationConfig"]
+    assert "thinkingConfig" not in body["generationConfig"]          # 2.5 models reject thinkingLevel
+    assert "responseMimeType" not in body["generationConfig"] and "responseFormat" not in body["generationConfig"]
 
     gemini.generate("s", [], json_schema=mt.SCHEMA, _open=fake_open)
-    fmt = seen["body"]["generationConfig"]["responseFormat"]["text"]
-    assert fmt["mimeType"] == "APPLICATION_JSON" and fmt["schema"]["required"] == ["items"]
+    cfg = seen["body"]["generationConfig"]
+    assert cfg["responseMimeType"] == "application/json"
+    assert cfg["responseSchema"]["required"] == ["items"] and "additionalProperties" not in json.dumps(cfg["responseSchema"])
+    assert "responseFormat" not in cfg
+
+    gem.setenv("GEMINI_MODEL", "gemini-3.6-flash")                   # newer models get a short thinking level
+    gemini.generate("s", [], _open=fake_open)
+    assert seen["url"].endswith("/models/gemini-3.6-flash:generateContent")
+    assert seen["body"]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
 
 
-def test_http_error_is_named(gem):
+def _http_error(code, message):
     def fake_open(req, timeout):
-        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {},
-                                     io.BytesIO(b'{"error": {"message": "Quota exceeded"}}'))
+        raise urllib.error.HTTPError(req.full_url, code, "err", {}, io.BytesIO(json.dumps({"error": {"message": message}}).encode()))
+    return fake_open
+
+
+def test_http_error_is_named_and_logged_without_the_key(gem, capsys):
+    gem.setenv("GEMINI_FALLBACK_MODEL", "none")
     with pytest.raises(gemini.GeminiError) as e:
-        gemini.generate("s", [], _open=fake_open)
-    assert e.value.status == 429 and "Quota exceeded" in str(e.value)
+        gemini.generate("s", [], _open=_http_error(400, "API key not valid: test-key"))
+    assert e.value.status == 400
+    err = capsys.readouterr().err
+    assert "gemini-2.5-flash HTTP 400: API key not valid" in err and "test-key" not in err
+
+
+@pytest.mark.parametrize("code", [404, 429])
+def test_404_or_429_retries_once_on_the_fallback_model(gem, capsys, code):
+    urls = []
+
+    def fake_open(req, timeout):
+        urls.append(req.full_url)
+        if len(urls) == 1:
+            return _http_error(code, "nope")(req, timeout)
+        return FakeHTTP(reply([{"text": "ok"}]))
+
+    resp = gemini.generate("s", [], _open=fake_open)
+    assert gemini.text_of(resp["candidates"][0]["content"]) == "ok"
+    assert [u.split("/models/")[1] for u in urls] == ["gemini-2.5-flash:generateContent", "gemini-2.5-flash-lite:generateContent"]
+    assert f"retrying on gemini-2.5-flash-lite after gemini-2.5-flash returned {code}" in capsys.readouterr().err
+
+
+def test_other_errors_and_double_failures_do_not_loop(gem):
+    calls = []
+
+    def count(code):
+        def fake_open(req, timeout):
+            calls.append(req.full_url)
+            return _http_error(code, "x")(req, timeout)
+        return fake_open
+
+    with pytest.raises(gemini.GeminiError):
+        gemini.generate("s", [], _open=count(400))                   # a bad request is not retried
+    assert len(calls) == 1
+    calls.clear()
+    with pytest.raises(gemini.GeminiError) as e:
+        gemini.generate("s", [], _open=count(429))                   # both models limited: one retry, then offline
+    assert len(calls) == 2 and e.value.status == 429
+
+
+def test_env_file_loads_without_overriding_real_variables(tmp_path, monkeypatch):
+    from backend import envfile
+    f = tmp_path / ".env"
+    f.write_text('# local\nexport GEMINI_API_KEY="from-file"\nGEMINI_MODEL=gemini-x # note\nSAFFRON_T_KEEP=file\n', encoding="utf-8")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.setenv("SAFFRON_T_KEEP", "render")
+    assert envfile.load(f) == 2
+    import os
+    assert os.environ["GEMINI_API_KEY"] == "from-file" and os.environ["GEMINI_MODEL"] == "gemini-x"
+    assert os.environ["SAFFRON_T_KEEP"] == "render"                   # the real environment wins
+    for k in ("GEMINI_API_KEY", "GEMINI_MODEL"):
+        monkeypatch.delenv(k)
 
 
 def test_tool_loop_keeps_signatures_and_answers(gem):

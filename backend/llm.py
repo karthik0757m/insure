@@ -11,6 +11,10 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from . import envfile
+
+envfile.load()   # before reading any setting below; real environment variables win
+
 MODEL = os.environ.get("SAFFRON_MODEL", "claude-opus-5-5")
 # Opt in to server-side refusal fallbacks: a declined request is re-run on a fallback model in the same call.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"

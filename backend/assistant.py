@@ -461,6 +461,9 @@ def answer(question: str, state: dict | None, language: str = "English", history
             fallback["note"] = r.get("reason", "empty")
             return fallback
         except Exception as e:  # network, auth, rate limit: answer offline and say so
+            if not isinstance(e, gemini.GeminiError):   # Gemini errors are already logged with status
+                import sys
+                print(f"[saffron.assistant] model error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
             fallback = offline(question, Ctx(state or {}))
             fallback["note"] = "model_error"
             fallback["detail"] = type(e).__name__

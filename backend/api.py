@@ -13,8 +13,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import advisors, eligibility, pricing, whatif
-from .data import DATA, ROOT
+from . import envfile
+
+envfile.load()   # local .env first (Render's own environment variables still win)
+
+from . import advisors, eligibility, pricing, whatif  # noqa: E402
+from .data import DATA, ROOT  # noqa: E402
 from .needs import assess
 from .plan_options import plan_options
 from . import translate as mt
@@ -23,6 +27,18 @@ from .person import PERSONAS, person_from_profile, person_from_request
 from .recommend import recommend
 
 app = FastAPI(title="Insure by Saffron API", version="1.0")
+
+
+def _say_which_model():
+    """One startup line in the server log, so Render shows whether the key was found (never the key)."""
+    import sys
+    from . import gemini, llm
+    p = llm.provider()
+    detail = f" ({gemini.model()}, fallback {gemini.fallback_model() or 'off'})" if p == "gemini" else ""
+    print(f"[saffron] assistant model: {llm.name() or 'offline (no key found)'}{detail}", file=sys.stderr, flush=True)
+
+
+_say_which_model()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 J = pricing.jsonable
 
